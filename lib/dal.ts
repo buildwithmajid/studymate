@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -51,6 +51,43 @@ export async function getCourse(courseId: string) {
     .limit(1);
   return row ?? null;
 }
+
+/** Untuk Route Handler: cek kepemilikan tanpa redirect. */
+export async function findOwnedCourse(userId: string, courseId: string) {
+  if (!isUuid(courseId)) return null;
+  const [row] = await db.select().from(schema.courses).where(ownedCourse(courseId, userId)).limit(1);
+  return row ?? null;
+}
+
+/** Dokumen (yang belum dihapus) di mata kuliah milik user saat ini, terbaru dulu. */
+export async function listDocuments(courseId: string) {
+  const user = await requireUser();
+  if (!isUuid(courseId)) return [];
+  return db
+    .select({
+      id: schema.documents.id,
+      title: schema.documents.title,
+      status: schema.documents.status,
+      error: schema.documents.error,
+      pageCount: schema.documents.pageCount,
+      sizeBytes: schema.documents.sizeBytes,
+      chunkCount: schema.documents.chunkCount,
+      embeddingModel: schema.documents.embeddingModel,
+      createdAt: schema.documents.createdAt,
+    })
+    .from(schema.documents)
+    .where(
+      and(
+        eq(schema.documents.courseId, courseId),
+        eq(schema.documents.userId, user.id),
+        isNull(schema.documents.deletedAt),
+      ),
+    )
+    .orderBy(desc(schema.documents.createdAt));
+}
+
+export const ownedDocument = (documentId: string, userId: string) =>
+  and(eq(schema.documents.id, documentId), eq(schema.documents.userId, userId));
 
 export function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

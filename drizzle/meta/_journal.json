@@ -8,6 +8,20 @@
       "when": 1794904601232,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794905314279,
+      "tag": "0001_documents_chunks",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794905721294,
+      "tag": "0002_document_pages",
+      "breakpoints": true
     }
   ]
 }

@@ -31,13 +31,14 @@ function create(): DB {
     return drizzle(new Pool({ connectionString: url, max: 10 }), { schema }) as unknown as DB;
   }
   const { PGlite } = require("@electric-sql/pglite") as typeof import("@electric-sql/pglite");
+  const { vector } = require("@electric-sql/pglite-pgvector") as typeof import("@electric-sql/pglite-pgvector");
   const { drizzle } = require("drizzle-orm/pglite") as typeof import("drizzle-orm/pglite");
   const fs = require("node:fs") as typeof import("node:fs");
   /* eslint-enable @typescript-eslint/no-require-imports */
   // PGlite hanya membuat folder terakhir, bukan induknya (.data).
   fs.mkdirSync(path.dirname(pgliteDir), { recursive: true });
   holder.kind = "pglite";
-  return drizzle(new PGlite(pgliteDir), { schema }) as unknown as DB;
+  return drizzle(new PGlite(pgliteDir, { extensions: { vector } }), { schema }) as unknown as DB;
 }
 
 export function getDb(): DB {

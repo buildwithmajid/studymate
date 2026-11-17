@@ -1,5 +1,23 @@
 import { relations, sql } from "drizzle-orm";
-import { boolean, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  customType,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+  vector,
+} from "drizzle-orm/pg-core";
+
+/** Dimensi embedding. Voyage dan OpenAI sama-sama bisa diminta 1024 dimensi. */
+export const EMBEDDING_DIM = 1024;
+
+const tsvector = customType<{ data: string }>({
+  dataType: () => "tsvector",
+});
 
 /* ------------------------------------------------------------------ */
 /* Tabel Better Auth. Nama properti JS harus sesuai field Better Auth. */
@@ -87,12 +105,94 @@ export const courses = pgTable(
   (t) => [index("courses_user_idx").on(t.userId, t.archivedAt)],
 );
 
+export const documents = pgTable(
+  "documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    fileKey: text("file_key").notNull(),
+    mime: text("mime").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    pageCount: integer("page_count"),
+    /** 'queued' | 'processing' | 'ready' | 'failed' */
+    status: text("status").notNull().default("queued"),
+    /** Pesan error untuk user (Bahasa Indonesia), hanya saat status 'failed'. */
+    error: text("error"),
+    chunkCount: integer("chunk_count").notNull().default(0),
+    /** Model embedding yang dipakai; null = belum di-embed (pencarian kata kunci saja). */
+    embeddingModel: text("embedding_model"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => sql`now()`),
+  },
+  (t) => [index("documents_course_idx").on(t.courseId, t.userId), index("documents_status_idx").on(t.status)],
+);
+
+/** Teks per halaman: untuk memetakan kutipan sitasi ke halaman yang persis dan untuk ringkasan per rentang. */
+export const documentPages = pgTable(
+  "document_pages",
+  {
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    page: integer("page").notNull(),
+    text: text("text").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.documentId, t.page] })],
+);
+
+export const chunks = pgTable(
+  "chunks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    courseId: uuid("course_id").notNull(),
+    userId: text("user_id").notNull(),
+    ordinal: integer("ordinal").notNull(),
+    pageStart: integer("page_start").notNull(),
+    pageEnd: integer("page_end").notNull(),
+    content: text("content").notNull(),
+    tokenCount: integer("token_count").notNull(),
+    embedding: vector("embedding", { dimensions: EMBEDDING_DIM }),
+    tsv: tsvector("tsv").generatedAlwaysAs(sql`to_tsvector('simple', content)`),
+  },
+  (t) => [
+    index("chunks_document_idx").on(t.documentId, t.ordinal),
+    index("chunks_course_idx").on(t.courseId, t.userId),
+    index("chunks_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
+    index("chunks_tsv_idx").using("gin", t.tsv),
+  ],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   courses: many(courses),
 }));
 
-export const courseRelations = relations(courses, ({ one }) => ({
+export const courseRelations = relations(courses, ({ one, many }) => ({
   owner: one(user, { fields: [courses.userId], references: [user.id] }),
+  documents: many(documents),
+}));
+
+export const documentRelations = relations(documents, ({ one, many }) => ({
+  course: one(courses, { fields: [documents.courseId], references: [courses.id] }),
+  chunks: many(chunks),
+}));
+
+export const chunkRelations = relations(chunks, ({ one }) => ({
+  document: one(documents, { fields: [chunks.documentId], references: [documents.id] }),
 }));
 
 export type Course = typeof courses.$inferSelect;
+export type DocumentRow = typeof documents.$inferSelect;
+export type DocumentStatus = "queued" | "processing" | "ready" | "failed";

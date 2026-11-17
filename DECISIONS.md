@@ -28,3 +28,19 @@ Catatan singkat keputusan yang menyimpang dari / memperjelas `PROMPT.md`.
 - **Cache Components:** bagian yang membaca sesi dibungkus `<Suspense>` (wajib di Next 16). Akibatnya halaman `notFound()` di dalam stream tetap berstatus HTTP 200, tapi isinya halaman 404 dan tidak ada data yang bocor.
 - **Mutasi** memakai Server Action + `refresh()` dari `next/cache`; arsip/pulihkan memakai `useOptimistic` dan toast "Urungkan". Hapus permanen belum ada (cukup arsip).
 - Akun uji lokal disimpan di `.data/test-accounts.txt` (tidak di-commit).
+
+## Fase 3 — Unggah & ingest
+
+- **Hanya PDF untuk sekarang.** PPTX/DOCX ditolak dengan pesan "ekspor dulu ke PDF". Viewer & sitasi halaman butuh PDF; konversi Office → PDF (LibreOffice/Gotenberg) ditunda.
+- **Storage lokal** di `.data/uploads/<userId>/<docId>.pdf` lewat antarmuka kecil `lib/storage.ts` (put/get/remove) — tinggal tambah driver S3/R2 untuk produksi. Unggah lewat Route Handler multipart, satu file per request (agar progres per file via XHR), bukan presigned URL dulu.
+- **Validasi unggah** di klien (cepat) dan server (sesungguhnya): ekstensi, ukuran ≤ 25 MB, isi diawali `%PDF-`, maks. 100 dokumen per mata kuliah, kepemilikan mata kuliah.
+- **Antrean ingest di dalam proses** (`lib/rag/queue.ts`, concurrency 1). Saat server mulai, dokumen `queued`/`processing` yang tertinggal diproses ulang. Untuk serverless (Vercel) ganti dengan Inngest/queue sungguhan; pemanggil cukup `enqueueDocument()`.
+- **Ekstraksi** dengan `pdfjs-dist` (legacy build, Node): baris disusun dari koordinat, header/footer dibuang bila muncul di ≥50% halaman (angka dinormalkan), kata terpotong tanda hubung disambung. PDF dengan rata-rata < 40 karakter/halaman ditolak sebagai kemungkinan hasil scan (OCR belum ada). PDF terkunci/rusak diberi pesan spesifik.
+- **Chunking**: ~650 token (maks. 800), overlap ~15%, tidak memotong kalimat, menyimpan `page_start`/`page_end`. Token diperkirakan 4 karakter/token.
+- **Teks per halaman disimpan** di `document_pages` supaya kutipan sitasi bisa dipetakan ke halaman yang persis (chunk bisa mencakup beberapa halaman).
+- **Embedding**: Voyage atau OpenAI lewat `fetch` (tanpa SDK), 1024 dimensi untuk keduanya, batch 64, retry dengan backoff. **Tanpa API key**, dokumen tetap `Siap` dan bisa dicari lewat full-text search; UI menandai "kata kunci". Saat key ditambahkan, dokumen lama di-embed otomatis saat server mulai. Gagal embedding tidak membuat dokumen gagal.
+- **Full-text search** memakai kolom `tsvector` yang di-generate dengan konfigurasi `'simple'` (Postgres tidak punya stemmer Bahasa Indonesia bawaan yang andal). Index HNSW (cosine) untuk vektor, GIN untuk tsvector.
+- **pgvector di PGlite** lewat paket `@electric-sql/pglite-pgvector`. Migrasi `0001` diawali `CREATE EXTENSION IF NOT EXISTS vector` (ditambahkan manual; drizzle-kit tidak membuatnya).
+- **Hapus dokumen = hapus lunak** (`deleted_at`) + toast "Urungkan". Pembersihan file & chunk permanen belum ada.
+- `@types/node` dinaikkan ke v24 (sesuai Node di mesin ini; dibutuhkan Vitest 5).
+- **Tes**: `npm test` (Vitest) — ekstraksi, header/footer, tanda hubung, PDF scan, bukan-PDF, chunking. Fixture dibuat ulang dengan `node scripts/make-fixtures.mjs`.

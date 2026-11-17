@@ -1,0 +1,53 @@
+"use server";
+
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { refresh } from "next/cache";
+import { isUuid, ownedDocument, requireUser } from "@/lib/dal";
+import { db, schema } from "@/lib/db";
+import { enqueueDocument } from "@/lib/rag/queue";
+
+type Result = { ok: true } | { ok: false; error: string };
+const notFound: Result = { ok: false, error: "Dokumen tidak ditemukan." };
+
+/** Hapus lunak; bisa diurungkan. File & chunk dibersihkan nanti oleh proses pembersihan. */
+export async function deleteDocument(documentId: string): Promise<Result> {
+  const user = await requireUser();
+  if (!isUuid(documentId)) return notFound;
+  const rows = await db
+    .update(schema.documents)
+    .set({ deletedAt: new Date() })
+    .where(and(ownedDocument(documentId, user.id), isNull(schema.documents.deletedAt)))
+    .returning({ id: schema.documents.id });
+  if (rows.length === 0) return notFound;
+  refresh();
+  return { ok: true };
+}
+
+export async function restoreDocument(documentId: string): Promise<Result> {
+  const user = await requireUser();
+  if (!isUuid(documentId)) return notFound;
+  const rows = await db
+    .update(schema.documents)
+    .set({ deletedAt: null })
+    .where(and(ownedDocument(documentId, user.id), isNotNull(schema.documents.deletedAt)))
+    .returning({ id: schema.documents.id });
+  if (rows.length === 0) return notFound;
+  refresh();
+  return { ok: true };
+}
+
+export async function retryDocument(documentId: string): Promise<Result> {
+  const user = await requireUser();
+  if (!isUuid(documentId)) return notFound;
+  const rows = await db
+    .update(schema.documents)
+    .set({ status: "queued", error: null })
+    .where(
+      and(ownedDocument(documentId, user.id), isNull(schema.documents.deletedAt), eq(schema.documents.status, "failed")),
+    )
+    .returning({ id: schema.documents.id });
+  if (rows.length === 0) return notFound;
+  enqueueDocument(documentId);
+  refresh();
+  return { ok: true };
+}
