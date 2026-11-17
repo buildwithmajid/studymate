@@ -227,6 +227,80 @@ export const messages = pgTable(
   (t) => [index("messages_chat_idx").on(t.chatId, t.createdAt)],
 );
 
+/** Ringkasan per dokumen; disimpan agar tidak dibuat ulang setiap dibuka. */
+export const summaries = pgTable("summaries", {
+  documentId: uuid("document_id")
+    .primaryKey()
+    .references(() => documents.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Markdown; rujukan halaman tertulis sebagai [hlm. N](#page-N). */
+  content: text("content").notNull(),
+  model: text("model"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const quizzes = pgTable(
+  "quizzes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    documentIds: jsonb("document_ids").$type<string[]>().notNull(),
+    /** 'mudah' | 'sedang' | 'sulit' */
+    difficulty: text("difficulty").notNull(),
+    model: text("model"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("quizzes_course_idx").on(t.courseId, t.userId, t.createdAt)],
+);
+
+export const quizQuestions = pgTable(
+  "quiz_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    quizId: uuid("quiz_id")
+      .notNull()
+      .references(() => quizzes.id, { onDelete: "cascade" }),
+    ordinal: integer("ordinal").notNull(),
+    /** 'mcq' | 'short' */
+    type: text("type").notNull(),
+    prompt: text("prompt").notNull(),
+    options: jsonb("options").$type<string[]>().notNull().default([]),
+    answerIndex: integer("answer_index"),
+    answer: text("answer").notNull(),
+    explanation: text("explanation").notNull(),
+    citation: jsonb("citation").$type<StoredCitation>().notNull(),
+  },
+  (t) => [index("quiz_questions_quiz_idx").on(t.quizId, t.ordinal)],
+);
+
+export type QuizAnswer = { questionId: string; given: string; correct: boolean };
+
+export const quizAttempts = pgTable(
+  "quiz_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    quizId: uuid("quiz_id")
+      .notNull()
+      .references(() => quizzes.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    answers: jsonb("answers").$type<QuizAnswer[]>().notNull(),
+    score: integer("score").notNull(),
+    total: integer("total").notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("quiz_attempts_quiz_idx").on(t.quizId, t.userId)],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   courses: many(courses),
 }));

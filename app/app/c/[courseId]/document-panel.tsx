@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, RotateCcw, Trash2, X } from "lucide-react";
+import { FileText, FileUp, RotateCcw, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -166,6 +166,7 @@ export function DocumentList({
   onOpen,
   onPick,
   onDismissUpload,
+  onSummarize,
 }: {
   documents: DocItem[];
   uploads: Upload[];
@@ -174,6 +175,7 @@ export function DocumentList({
   onOpen: (doc: DocItem) => void;
   onPick: () => void;
   onDismissUpload: (key: string) => void;
+  onSummarize: (doc: DocItem) => void;
 }) {
   const toast = useToast();
   const [docs, removeOptimistic] = useOptimistic(documents, (state, id: string) => state.filter((d) => d.id !== id));
@@ -275,16 +277,23 @@ export function DocumentList({
                     <span title="Embedding belum aktif: pencarian memakai kata kunci saja."> · kata kunci</span>
                   )}
                 </span>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-6 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
-                  aria-label={`Hapus ${d.title}`}
-                  title="Hapus"
-                  onClick={() => remove(d)}
-                >
-                  <Trash2 className="size-3.5!" />
-                </Button>
+                <span className="flex gap-0.5 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                  {ready && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-6"
+                      aria-label={`Ringkasan ${d.title}`}
+                      title="Ringkasan"
+                      onClick={() => onSummarize(d)}
+                    >
+                      <FileText className="size-3.5!" />
+                    </Button>
+                  )}
+                  <Button size="icon" variant="ghost" className="size-6" aria-label={`Hapus ${d.title}`} title="Hapus" onClick={() => remove(d)}>
+                    <Trash2 className="size-3.5!" />
+                  </Button>
+                </span>
               </div>
               {d.status === "failed" && d.error && (
                 <div className="mt-1 flex items-start justify-between gap-2 pl-5.5">

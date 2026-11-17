@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Check, Copy, Square, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowUp, Check, Copy, FileText, ListChecks, Square, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import ReactMarkdown from "react-markdown";
@@ -37,6 +37,8 @@ export function ChatPanel({
   documentIds,
   enabled,
   onOpenCitation,
+  onSummarize,
+  onCreateQuiz,
 }: {
   courseId: string;
   courseName: string;
@@ -45,6 +47,8 @@ export function ChatPanel({
   documentIds: string[] | undefined;
   enabled: boolean;
   onOpenCitation: (c: StoredCitation) => void;
+  onSummarize: () => void;
+  onCreateQuiz: () => void;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -216,13 +220,19 @@ export function ChatPanel({
               void ask(question);
             }}
           >
-            {messages.some((m) => m.role === "assistant" && !m.streaming && m.citations.length > 0) && (
-              <div className="flex gap-1 border-b border-rule px-2 py-1.5">
+            <div className="flex flex-wrap gap-1 border-b border-rule px-2 py-1.5">
+              <Button size="sm" variant="ghost" onClick={onSummarize}>
+                <FileText /> Ringkas dokumen
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onCreateQuiz}>
+                <ListChecks /> Buat kuis
+              </Button>
+              {messages.some((m) => m.role === "assistant" && !m.streaming && m.citations.length > 0) && (
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => ask("Jelaskan jawaban terakhir dengan lebih sederhana, pakai contoh.")}>
                   Jelaskan lebih sederhana
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
             <div className="flex items-end gap-2 p-2">
               <label htmlFor="ask" className="sr-only">
                 Pertanyaan

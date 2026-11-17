@@ -10,6 +10,8 @@ import type { ViewerTarget } from "@/components/workspace/pdf-viewer";
 import type { StoredCitation } from "@/lib/db/schema";
 import { cn } from "@/lib/cn";
 import { ChatPanel, type ChatMessage } from "./chat-panel";
+import { CreateQuizDialog } from "./create-quiz-dialog";
+import { SummaryPanel } from "./summary-panel";
 import { DocumentList, DragOverlay, UploadDropzone, usePollWhileBusy, useUploads, type DocItem } from "./document-panel";
 
 // pdf.js butuh window; jangan dirender di server.
@@ -19,11 +21,13 @@ const PdfViewer = dynamic(() => import("@/components/workspace/pdf-viewer"), {
 });
 
 export type ChatSummary = { id: string; title: string; updatedLabel: string };
+export type QuizSummary = { id: string; title: string; bestLabel: string };
 
 export function Workspace({
   course,
   documents,
   chats,
+  quizzes,
   activeChatId,
   messages,
   llmEnabled,
@@ -31,6 +35,7 @@ export function Workspace({
   course: { id: string; name: string; code: string | null; color: CourseColor };
   documents: DocItem[];
   chats: ChatSummary[];
+  quizzes: QuizSummary[];
   activeChatId: string | null;
   messages: ChatMessage[];
   llmEnabled: boolean;
@@ -39,6 +44,8 @@ export function Workspace({
   usePollWhileBusy(documents);
   const [deselected, setDeselected] = useState<Set<string>>(new Set());
   const [viewer, setViewer] = useState<ViewerTarget | null>(null);
+  const [summaryDocId, setSummaryDocId] = useState<string | null>(null);
+  const [quizDialog, setQuizDialog] = useState(0); // 0 = tertutup; angka baru = buka dengan state segar
 
   const ready = useMemo(() => documents.filter((d) => d.status === "ready"), [documents]);
   const selected = useMemo(() => new Set(ready.filter((d) => !deselected.has(d.id)).map((d) => d.id)), [ready, deselected]);
@@ -61,6 +68,11 @@ export function Workspace({
   const openDocument = (d: DocItem) => setViewer({ documentId: d.id, title: d.title, page: 1, nonce: Date.now() });
 
   const empty = documents.length === 0 && uploads.uploads.length === 0;
+  const summaryDoc = ready.find((d) => d.id === summaryDocId) ?? null;
+  const summarizeSelected = () => {
+    const first = ready.find((d) => selected.has(d.id)) ?? ready[0];
+    if (first) setSummaryDocId(first.id);
+  };
 
   return (
     <div
@@ -71,7 +83,7 @@ export function Workspace({
     >
       {uploads.input}
 
-      <aside className="flex flex-col gap-8 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto">
+      <aside className="flex flex-col gap-8 lg:sticky lg:top-6 lg:-mx-2 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:overflow-x-hidden lg:px-2">
         <div>
           <Link href="/app" className="inline-flex items-center gap-1.5 text-small text-ink-muted hover:text-ink">
             <ArrowLeft className="size-4" strokeWidth={1.5} /> Semua mata kuliah
@@ -91,6 +103,7 @@ export function Workspace({
           onOpen={openDocument}
           onPick={uploads.openPicker}
           onDismissUpload={uploads.dismiss}
+          onSummarize={(d) => setSummaryDocId(d.id)}
         />
 
         {!empty && (
@@ -122,11 +135,48 @@ export function Workspace({
             {chats.length === 0 && <p className="mt-3 text-small text-ink-muted">Belum ada percakapan.</p>}
           </nav>
         )}
+
+        {ready.length > 0 && (
+          <section aria-label="Kuis">
+            <div className="flex items-center justify-between">
+              <h2 className="font-mono text-meta text-ink-muted">Kuis</h2>
+              <button
+                type="button"
+                onClick={() => setQuizDialog(Date.now())}
+                className="inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-small font-medium text-ink hover:bg-ink/5"
+              >
+                <Plus className="size-4" strokeWidth={1.5} /> Buat
+              </button>
+            </div>
+            <ul className="mt-1 border-t border-rule">
+              {quizzes.map((q) => (
+                <li key={q.id}>
+                  <Link
+                    href={`/app/c/${course.id}/quiz/${q.id}`}
+                    className="-mx-2 flex flex-col rounded-sm px-2 py-2 hover:bg-ink/[0.03]"
+                  >
+                    <span className="truncate text-ui text-ink">{q.title}</span>
+                    <span className="font-mono text-meta text-ink-muted">{q.bestLabel}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {quizzes.length === 0 && <p className="mt-3 text-small text-ink-muted">Belum ada kuis.</p>}
+          </section>
+        )}
       </aside>
 
       <main className="min-w-0">
         {empty ? (
           <UploadDropzone courseName={course.name} onPick={uploads.openPicker} />
+        ) : summaryDoc ? (
+          <SummaryPanel
+            key={summaryDoc.id}
+            document={summaryDoc}
+            enabled={llmEnabled}
+            onBack={() => setSummaryDocId(null)}
+            onOpenPage={(page) => setViewer({ documentId: summaryDoc.id, title: summaryDoc.title, page, nonce: Date.now() })}
+          />
         ) : (
           <ChatPanel
             key={activeChatId ?? "new"}
@@ -137,6 +187,8 @@ export function Workspace({
             documentIds={documentIds}
             enabled={llmEnabled && ready.length > 0}
             onOpenCitation={openCitation}
+            onSummarize={summarizeSelected}
+            onCreateQuiz={() => setQuizDialog(Date.now())}
           />
         )}
       </main>
@@ -155,6 +207,17 @@ export function Workspace({
             <PdfViewer key={`${viewer.documentId}-${viewer.nonce}`} target={viewer} onClose={() => setViewer(null)} />
           </div>
         </>
+      )}
+
+      {quizDialog > 0 && (
+        <CreateQuizDialog
+          key={quizDialog}
+          open
+          onClose={() => setQuizDialog(0)}
+          courseId={course.id}
+          documents={ready.map((d) => ({ id: d.id, title: d.title, pageCount: d.pageCount }))}
+          initialSelected={[...selected]}
+        />
       )}
 
       {uploads.dragging && <DragOverlay courseName={course.name} />}

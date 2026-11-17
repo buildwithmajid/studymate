@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import type { CourseColor } from "@/app/app/course-list";
 import { Skeleton, type DocumentStatus } from "@/components/ui/misc";
 import { llmEnabled } from "@/lib/ai/llm";
-import { getChatMessages, getCourse, listChats, listDocuments } from "@/lib/dal";
+import { getChatMessages, getCourse, listChats, listDocuments, listQuizzes } from "@/lib/dal";
 import { relativeTime } from "@/lib/format";
 import type { ChatMessage } from "./chat-panel";
 import { Workspace } from "./workspace";
@@ -25,9 +25,10 @@ async function CourseWorkspace({ params, searchParams }: Pick<Props, "params" | 
   if (!course) notFound();
 
   const chatId = typeof chat === "string" ? chat : null;
-  const [documents, chats, rows] = await Promise.all([
+  const [documents, chats, quizzes, rows] = await Promise.all([
     listDocuments(course.id),
     listChats(course.id),
+    listQuizzes(course.id),
     chatId ? getChatMessages(course.id, chatId) : Promise.resolve([]),
   ]);
   // Percakapan bukan milik user / tidak ada → tampilkan percakapan baru.
@@ -59,6 +60,11 @@ async function CourseWorkspace({ params, searchParams }: Pick<Props, "params" | 
           keywordOnly: d.status === "ready" && !d.embeddingModel,
         }))}
         chats={chats.map((c) => ({ id: c.id, title: c.title, updatedLabel: relativeTime(c.updatedAt, now) }))}
+        quizzes={quizzes.map((q) => ({
+          id: q.id,
+          title: q.title,
+          bestLabel: q.best ? `Terbaik ${q.best.score}/${q.best.total} · ${q.attempts}× dikerjakan` : "Belum dikerjakan",
+        }))}
         activeChatId={activeChatId}
         messages={messages}
         llmEnabled={llmEnabled}

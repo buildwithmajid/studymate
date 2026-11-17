@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -120,6 +120,46 @@ export async function getChatMessages(courseId: string, chatId: string) {
     .from(schema.messages)
     .where(eq(schema.messages.chatId, chatId))
     .orderBy(schema.messages.createdAt);
+}
+
+/** Kuis di mata kuliah milik user saat ini + skor terbaik. */
+export async function listQuizzes(courseId: string) {
+  const user = await requireUser();
+  if (!isUuid(courseId)) return [];
+  const quizzes = await db
+    .select({ id: schema.quizzes.id, title: schema.quizzes.title, createdAt: schema.quizzes.createdAt })
+    .from(schema.quizzes)
+    .where(and(eq(schema.quizzes.courseId, courseId), eq(schema.quizzes.userId, user.id)))
+    .orderBy(desc(schema.quizzes.createdAt))
+    .limit(30);
+  if (quizzes.length === 0) return [];
+  const attempts = await db
+    .select({ quizId: schema.quizAttempts.quizId, score: schema.quizAttempts.score, total: schema.quizAttempts.total })
+    .from(schema.quizAttempts)
+    .where(and(eq(schema.quizAttempts.userId, user.id), inArray(schema.quizAttempts.quizId, quizzes.map((q) => q.id))));
+  return quizzes.map((q) => {
+    const mine = attempts.filter((a) => a.quizId === q.id);
+    const best = mine.sort((a, b) => b.score / b.total - a.score / a.total)[0];
+    return { ...q, best: best ? { score: best.score, total: best.total } : null, attempts: mine.length };
+  });
+}
+
+/** Kuis + soal (dengan kunci) milik user dan mata kuliah ini; null kalau bukan miliknya. */
+export async function getQuiz(courseId: string, quizId: string) {
+  const user = await requireUser();
+  if (!isUuid(courseId) || !isUuid(quizId)) return null;
+  const [quiz] = await db
+    .select()
+    .from(schema.quizzes)
+    .where(and(eq(schema.quizzes.id, quizId), eq(schema.quizzes.courseId, courseId), eq(schema.quizzes.userId, user.id)))
+    .limit(1);
+  if (!quiz) return null;
+  const questions = await db
+    .select()
+    .from(schema.quizQuestions)
+    .where(eq(schema.quizQuestions.quizId, quiz.id))
+    .orderBy(schema.quizQuestions.ordinal);
+  return { quiz, questions };
 }
 
 export const ownedDocument = (documentId: string, userId: string) =>
