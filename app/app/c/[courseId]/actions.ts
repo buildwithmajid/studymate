@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { isUuid, ownedDocument, requireUser } from "@/lib/dal";
 import { db, schema } from "@/lib/db";
@@ -33,6 +33,29 @@ export async function restoreDocument(documentId: string): Promise<Result> {
     .returning({ id: schema.documents.id });
   if (rows.length === 0) return notFound;
   refresh();
+  return { ok: true };
+}
+
+/** Nilai jawaban: 1 membantu, -1 tidak, null hapus nilai. Hanya pesan di percakapan milik user. */
+export async function setFeedback(messageId: string, value: 1 | -1 | null): Promise<Result> {
+  const user = await requireUser();
+  if (!isUuid(messageId) || ![1, -1, null].includes(value)) return { ok: false, error: "Pesan tidak ditemukan." };
+  const owned = db
+    .select({ id: schema.chats.id })
+    .from(schema.chats)
+    .where(eq(schema.chats.userId, user.id));
+  const rows = await db
+    .update(schema.messages)
+    .set({ feedback: value })
+    .where(
+      and(
+        eq(schema.messages.id, messageId),
+        eq(schema.messages.role, "assistant"),
+        inArray(schema.messages.chatId, owned),
+      ),
+    )
+    .returning({ id: schema.messages.id });
+  if (rows.length === 0) return { ok: false, error: "Pesan tidak ditemukan." };
   return { ok: true };
 }
 

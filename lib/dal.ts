@@ -86,6 +86,42 @@ export async function listDocuments(courseId: string) {
     .orderBy(desc(schema.documents.createdAt));
 }
 
+/** Percakapan di mata kuliah milik user saat ini, terbaru dulu. */
+export async function listChats(courseId: string) {
+  const user = await requireUser();
+  if (!isUuid(courseId)) return [];
+  return db
+    .select({ id: schema.chats.id, title: schema.chats.title, updatedAt: schema.chats.updatedAt })
+    .from(schema.chats)
+    .where(and(eq(schema.chats.courseId, courseId), eq(schema.chats.userId, user.id)))
+    .orderBy(desc(schema.chats.updatedAt))
+    .limit(50);
+}
+
+/** Pesan dalam percakapan milik user (dan mata kuliah) saat ini; null kalau bukan miliknya. */
+export async function getChatMessages(courseId: string, chatId: string) {
+  const user = await requireUser();
+  if (!isUuid(courseId) || !isUuid(chatId)) return null;
+  const [chat] = await db
+    .select({ id: schema.chats.id })
+    .from(schema.chats)
+    .where(and(eq(schema.chats.id, chatId), eq(schema.chats.courseId, courseId), eq(schema.chats.userId, user.id)))
+    .limit(1);
+  if (!chat) return null;
+  return db
+    .select({
+      id: schema.messages.id,
+      role: schema.messages.role,
+      content: schema.messages.content,
+      citations: schema.messages.citations,
+      general: schema.messages.general,
+      feedback: schema.messages.feedback,
+    })
+    .from(schema.messages)
+    .where(eq(schema.messages.chatId, chatId))
+    .orderBy(schema.messages.createdAt);
+}
+
 export const ownedDocument = (documentId: string, userId: string) =>
   and(eq(schema.documents.id, documentId), eq(schema.documents.userId, userId));
 

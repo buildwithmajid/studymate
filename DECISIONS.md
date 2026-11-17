@@ -44,3 +44,17 @@ Catatan singkat keputusan yang menyimpang dari / memperjelas `PROMPT.md`.
 - **Hapus dokumen = hapus lunak** (`deleted_at`) + toast "Urungkan". Pembersihan file & chunk permanen belum ada.
 - `@types/node` dinaikkan ke v24 (sesuai Node di mesin ini; dibutuhkan Vitest 5).
 - **Tes**: `npm test` (Vitest) — ekstraksi, header/footer, tanda hubung, PDF scan, bukan-PDF, chunking. Fixture dibuat ulang dengan `node scripts/make-fixtures.mjs`.
+
+## Fase 4 — Chat RAG, sitasi, viewer
+
+- **LLM: GPT-6 Luna lewat OpenRouter** (pilihan pemilik proyek), memakai SDK `openai` dengan `baseURL` OpenRouter. Model bisa diganti lewat `CHAT_MODEL` (ID model OpenRouter mana pun). Ini menggantikan rencana awal di PROMPT.md (Claude via Vercel AI SDK).
+- **Sitasi berbasis penanda, kutipan dipilih kode.** Model menulis `[S1]`, `[S2]` setelah klaim; `lib/rag/cite.ts` mengubahnya menjadi `[n](#cite-n)` saat streaming (aman walau penanda terpotong antar-chunk stream), membuang nomor sumber yang tidak ada, lalu memilih **kalimat asli dari chunk** yang paling cocok dengan klaim sebagai kutipan, dan memetakannya ke halaman persis lewat `document_pages`. Model tidak pernah menulis kutipan sendiri, jadi kutipan yang tampil selalu teks materi.
+- **Tidak ditemukan**: kalau retrieval kosong, model tidak dipanggil sama sekali. Jawaban tanpa sitasi ditandai `noAnswer` dan menampilkan tombol "Jawab dari pengetahuan umum"; jawaban itu disimpan dengan `general = true` dan diberi label "Di luar materi".
+- **Retrieval hybrid** (`lib/rag/retrieve.ts`): full-text (`to_tsquery` OR atas kata kunci tanpa stopword Indonesia, `ts_rank_cd`) + vektor (pgvector cosine, kalau ada embedding) → Reciprocal Rank Fusion (k=60) → top 8. Fungsi murni terhadap `db` sehingga dipakai juga oleh eval.
+- **Pertanyaan lanjutan** ditulis ulang jadi pertanyaan mandiri (`UTILITY_MODEL`) sebelum pencarian; gagal → pakai pertanyaan asli.
+- **Streaming** lewat Route Handler yang mengirim NDJSON (`meta`/`status`/`text`/`cite`/`done`/`error`), dibaca klien dengan `fetch` + `TextDecoderStream`. Bisa dihentikan (AbortController diteruskan ke request model).
+- **Viewer PDF**: `react-pdf` 11 (pdf.js yang sama dengan ingest), satu halaman, dimuat tanpa SSR. Sorotan kutipan di text layer: potongan teks yang utuh ada di kutipan atau ≥70% katanya ada di kutipan. Desktop lebar: kolom ketiga; layar lebih kecil: drawer.
+- **Markdown jawaban** dirender `react-markdown` (tanpa HTML mentah, gambar dimatikan, judul diturunkan jadi paragraf tebal).
+- **Batas**: 15 pertanyaan/menit per user (in-memory, per proses).
+- **Eval** (`npm run eval`): 28 pertanyaan di `eval/questions.jsonl` terhadap `test/fixtures/graf-50hlm.pdf` di Postgres in-memory. Fixture ini sintetis dan kecil (16 chunk), jadi angka tinggi di sini belum berarti bagus di materi asli — tambahkan PDF kuliah sungguhan + pertanyaannya untuk evaluasi yang berarti.
+- **Pengujian tanpa API key**: `OPENROUTER_BASE_URL` bisa diarahkan ke server tiruan yang kompatibel OpenAI. Alur chat (streaming, sitasi, viewer, jawaban umum, riwayat) diuji dengan cara ini; **belum diuji dengan GPT-6 Luna sungguhan.**

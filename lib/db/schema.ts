@@ -4,6 +4,7 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -173,6 +174,57 @@ export const chunks = pgTable(
     index("chunks_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
     index("chunks_tsv_idx").using("gin", t.tsv),
   ],
+);
+
+export const chats = pgTable(
+  "chats",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => sql`now()`),
+  },
+  (t) => [index("chats_course_idx").on(t.courseId, t.userId, t.updatedAt)],
+);
+
+/** Sitasi yang disimpan bersama jawaban. `n` = nomor yang tampil di jawaban. */
+export type StoredCitation = {
+  n: number;
+  documentId: string;
+  documentTitle: string;
+  page: number;
+  quote: string;
+};
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => chats.id, { onDelete: "cascade" }),
+    /** 'user' | 'assistant' */
+    role: text("role").notNull(),
+    /** Markdown. Untuk asisten, sitasi tertulis sebagai tautan [n](#cite-n). */
+    content: text("content").notNull(),
+    citations: jsonb("citations").$type<StoredCitation[]>().notNull().default([]),
+    /** Jawaban dari pengetahuan umum (di luar materi). */
+    general: boolean("general").notNull().default(false),
+    /** 1 = membantu, -1 = tidak membantu, null = belum dinilai. */
+    feedback: integer("feedback"),
+    model: text("model"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("messages_chat_idx").on(t.chatId, t.createdAt)],
 );
 
 export const userRelations = relations(user, ({ many }) => ({

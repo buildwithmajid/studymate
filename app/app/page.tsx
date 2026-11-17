@@ -29,7 +29,11 @@ async function Courses() {
         ? `Diubah ${relativeTime(c.updatedAt, now)}`
         : `Dibuat ${relativeTime(c.createdAt, now)}`,
   });
-  return <CourseList courses={[...active, ...archived].map(toItem)} />;
+  return (
+    <div className="mx-auto max-w-[1120px]">
+      <CourseList courses={[...active, ...archived].map(toItem)} />
+    </div>
+  );
 }
 
 function CoursesSkeleton() {

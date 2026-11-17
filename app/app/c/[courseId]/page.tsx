@@ -1,65 +1,83 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { CourseColor } from "@/app/app/course-list";
-import { CourseSwatch, Skeleton, type DocumentStatus } from "@/components/ui/misc";
-import { getCourse, listDocuments } from "@/lib/dal";
-import { DocumentPanel, DocumentPanelSkeleton } from "./document-panel";
+import { Skeleton, type DocumentStatus } from "@/components/ui/misc";
+import { llmEnabled } from "@/lib/ai/llm";
+import { getChatMessages, getCourse, listChats, listDocuments } from "@/lib/dal";
+import { relativeTime } from "@/lib/format";
+import type { ChatMessage } from "./chat-panel";
+import { Workspace } from "./workspace";
 
-type Params = PageProps<"/app/c/[courseId]">["params"];
+type Props = PageProps<"/app/c/[courseId]">;
 
-export default function CoursePage({ params }: PageProps<"/app/c/[courseId]">) {
+export default function CoursePage({ params, searchParams }: Props) {
   return (
-    <Suspense
-      fallback={
-        <div>
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="mt-8 h-10 w-80 max-w-full" />
-          <div className="mt-10">
-            <DocumentPanelSkeleton />
-          </div>
-        </div>
-      }
-    >
-      <CourseWorkspace params={params} />
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <CourseWorkspace params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function CourseWorkspace({ params }: { params: Params }) {
+async function CourseWorkspace({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const { courseId } = await params;
+  const { chat } = await searchParams;
   const course = await getCourse(courseId);
   if (!course) notFound();
-  const documents = await listDocuments(course.id);
+
+  const chatId = typeof chat === "string" ? chat : null;
+  const [documents, chats, rows] = await Promise.all([
+    listDocuments(course.id),
+    listChats(course.id),
+    chatId ? getChatMessages(course.id, chatId) : Promise.resolve([]),
+  ]);
+  // Percakapan bukan milik user / tidak ada → tampilkan percakapan baru.
+  const activeChatId = chatId && rows ? chatId : null;
+  const now = new Date();
+
+  const messages: ChatMessage[] = (rows ?? []).map((m) => ({
+    id: m.id,
+    role: m.role as ChatMessage["role"],
+    content: m.content,
+    citations: m.citations,
+    general: m.general,
+    feedback: m.feedback,
+    noAnswer: m.role === "assistant" && !m.general && m.citations.length === 0,
+  }));
 
   return (
-    <div>
+    <>
       <title>{`${course.name} · StudyMate`}</title>
-      <Link href="/app" className="inline-flex items-center gap-1.5 text-small text-ink-muted hover:text-ink">
-        <ArrowLeft className="size-4" strokeWidth={1.5} /> Semua mata kuliah
-      </Link>
-      <div className="mt-6 flex items-center gap-3">
-        <CourseSwatch color={course.color as CourseColor} />
-        {course.code && <span className="font-mono text-meta text-ink-muted">{course.code}</span>}
-      </div>
-      <h1 className="mt-2 font-display text-h1 text-ink">{course.name}</h1>
+      <Workspace
+        course={{ id: course.id, name: course.name, code: course.code, color: course.color as CourseColor }}
+        documents={documents.map((d) => ({
+          id: d.id,
+          title: d.title,
+          status: d.status as DocumentStatus,
+          error: d.error,
+          pageCount: d.pageCount,
+          sizeBytes: d.sizeBytes,
+          keywordOnly: d.status === "ready" && !d.embeddingModel,
+        }))}
+        chats={chats.map((c) => ({ id: c.id, title: c.title, updatedLabel: relativeTime(c.updatedAt, now) }))}
+        activeChatId={activeChatId}
+        messages={messages}
+        llmEnabled={llmEnabled}
+      />
+    </>
+  );
+}
 
-      <div className="mt-10">
-        <DocumentPanel
-          courseId={course.id}
-          courseName={course.name}
-          documents={documents.map((d) => ({
-            id: d.id,
-            title: d.title,
-            status: d.status as DocumentStatus,
-            error: d.error,
-            pageCount: d.pageCount,
-            sizeBytes: d.sizeBytes,
-            keywordOnly: d.status === "ready" && !d.embeddingModel,
-          }))}
-        />
+function WorkspaceSkeleton() {
+  return (
+    <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10" aria-busy aria-label="Memuat">
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="mt-4 h-8 w-52" />
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-10" />
+        ))}
       </div>
+      <Skeleton className="h-40 max-w-[72ch]" />
     </div>
   );
 }

@@ -1,0 +1,28 @@
+{"q":"Graf terdiri dari komponen apa saja?","topic":0}
+{"q":"Apa yang dimaksud himpunan simpul V dan himpunan sisi E?","topic":0}
+{"q":"Bagaimana cara menghitung derajat sebuah simpul?","topic":1}
+{"q":"Jumlah derajat semua simpul itu berapa kali jumlah sisi?","topic":1}
+{"q":"Apa definisi lintasan dari simpul u ke simpul v?","topic":2}
+{"q":"Kapan sebuah graf disebut terhubung?","topic":3}
+{"q":"Syarat agar setiap pasang simpul bisa dicapai satu sama lain","topic":3}
+{"q":"Apa itu komponen terhubung?","topic":4}
+{"q":"Graf yang tidak terhubung punya berapa komponen?","topic":4}
+{"q":"Kapan graf memiliki sirkuit Euler?","topic":5}
+{"q":"Syarat derajat genap untuk sirkuit Euler","topic":5}
+{"q":"Berapa simpul berderajat ganjil yang boleh ada agar graf punya lintasan Euler?","topic":6}
+{"q":"Apa itu sirkuit Hamilton?","topic":7}
+{"q":"Apakah ada syarat sederhana untuk graf Hamilton?","topic":7}
+{"q":"Pohon dengan n simpul punya berapa sisi?","topic":8}
+{"q":"Apa definisi pohon dalam teori graf?","topic":8}
+{"q":"Apa itu pohon merentang dari sebuah graf?","topic":9}
+{"q":"Bagaimana algoritma Kruskal memilih sisi?","topic":10}
+{"q":"Jelaskan cara kerja algoritma Prim","topic":11}
+{"q":"Bedanya Prim dan Kruskal dalam menumbuhkan pohon merentang minimum","topic":11}
+{"q":"Apa ciri graf bipartit?","topic":12}
+{"q":"Apa itu bilangan kromatik?","topic":13}
+{"q":"Berapa warna minimum supaya simpul bertetangga warnanya berbeda?","topic":13}
+{"q":"Bagaimana rumus Euler untuk graf planar?","topic":14}
+{"q":"Graf yang bisa digambar tanpa sisi bersilangan disebut apa?","topic":14}
+{"q":"Algoritma apa untuk mencari lintasan terpendek dari satu simpul sumber?","topic":15}
+{"q":"Apakah algoritma Dijkstra bisa dipakai untuk bobot negatif?","topic":15}
+{"q":"Bagaimana mencari jarak terpendek di graf berbobot?","topic":15}

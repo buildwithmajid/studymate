@@ -9,7 +9,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-rule">
-        <div className="mx-auto flex h-14 max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-8">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-8">
           <Link href="/app" className="font-display text-h3 text-ink">
             StudyMate
           </Link>
@@ -21,7 +21,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 py-10 sm:px-8 sm:py-14">{children}</main>
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-8 sm:px-8 sm:py-10">{children}</main>
     </div>
   );
 }

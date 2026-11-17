@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 
 export type CitationData = {
   n: number;
+  documentId?: string;
   documentTitle: string;
   page: number;
   quote: string;
