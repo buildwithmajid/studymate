@@ -2,16 +2,17 @@
 
 Ruang belajar untuk mahasiswa: unggah materi kuliah, tanya apa saja, dan dapat jawaban lengkap dengan nomor halaman sumbernya.
 
-> Status: **Fase 1 — fondasi & sistem desain.** Spesifikasi lengkap ada di [PROMPT.md](PROMPT.md), keputusan teknis di [DECISIONS.md](DECISIONS.md).
+> Status: **Fase 2 — auth & mata kuliah.** Spesifikasi lengkap ada di [PROMPT.md](PROMPT.md), keputusan teknis di [DECISIONS.md](DECISIONS.md).
 
 ## Menjalankan lokal
 
 ```bash
 npm install
+cp .env.example .env.local   # lalu isi BETTER_AUTH_SECRET
 npm run dev
 ```
 
-Buka http://localhost:3000/styleguide untuk melihat sistem desain.
+Tanpa `DATABASE_URL`, aplikasi memakai PGlite (Postgres embedded di `.data/pglite`) dan menjalankan migrasi otomatis. Buka http://localhost:3000/register untuk membuat akun, atau http://localhost:3000/styleguide untuk sistem desain.
 
 | Perintah | Fungsi |
 |---|---|
@@ -19,17 +20,24 @@ Buka http://localhost:3000/styleguide untuk melihat sistem desain.
 | `npm run build` | Build produksi |
 | `npm run typecheck` | Cek TypeScript |
 | `npm run lint` | ESLint |
+| `npm run db:generate` | Buat migrasi dari `lib/db/schema.ts` |
+| `npm run db:migrate` | Jalankan migrasi (Postgres; matikan dev server dulu kalau PGlite) |
 
 ## Struktur
 
 ```
 app/
-  layout.tsx          font, skrip tema, Toaster
-  globals.css         tema Tailwind yang dikunci ke token
-  styleguide/         halaman sistem desain + demo
-components/
-  ui/                 Button, Input/Field/Checkbox, StatusTag, Kbd, Skeleton, Toast, ThemeToggle
-  workspace/          CitationMark, SourceList
-lib/cn.ts             helper className
+  (auth)/             login, register, server action auth
+  app/                beranda mata kuliah, workspace /app/c/[courseId]
+  api/auth/           handler Better Auth
+  styleguide/         sistem desain + demo
+components/ui/        primitif UI
+components/workspace/ CitationMark, SourceList
+lib/
+  auth.ts             konfigurasi Better Auth
+  dal.ts              Data Access Layer (semua query difilter userId)
+  db/                 skema Drizzle + koneksi (Postgres atau PGlite)
+drizzle/              migrasi SQL
+proxy.ts              pengalihan cepat berdasarkan cookie sesi
 styles/tokens.css     token warna terang/gelap
 ```
