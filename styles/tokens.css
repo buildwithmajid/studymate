@@ -1,0 +1,64 @@
+/*
+ * StudyMate design tokens.
+ * Konsep: "buku catatan yang rapi" — kertas, tinta, satu aksen hijau tinta, stabilo kuning.
+ * Semua warna di UI HARUS lewat token ini. Lihat /styleguide.
+ */
+
+:root {
+  --paper: #f6f4ef;
+  --surface: #ffffff;
+  --ink: #1a1a18;
+  --ink-muted: #6b6960;
+  --rule: #e3dfd5;
+  --accent: #1f5c4a;
+  --accent-hover: #174a3b;
+  --accent-soft: #e3ece6;
+  --on-accent: #f6f4ef;
+  --highlight: #ffe98a;
+  --danger: #b3261e;
+  --danger-soft: #f7e4e2;
+
+  --shadow-float: 0 1px 2px rgb(26 26 24 / 0.06), 0 8px 24px -8px rgb(26 26 24 / 0.18);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #141413;
+    --surface: #1c1b19;
+    --ink: #eceae4;
+    --ink-muted: #9a978d;
+    --rule: #2c2a26;
+    --accent: #6fbf9f;
+    --accent-hover: #86cdb0;
+    --accent-soft: #1f2e28;
+    --on-accent: #141413;
+    --highlight: #5c4f14;
+    --danger: #f2b8b5;
+    --danger-soft: #3a1f1d;
+
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #141413;
+  --surface: #1c1b19;
+  --ink: #eceae4;
+  --ink-muted: #9a978d;
+  --rule: #2c2a26;
+  --accent: #6fbf9f;
+  --accent-hover: #86cdb0;
+  --accent-soft: #1f2e28;
+  --on-accent: #141413;
+  --highlight: #5c4f14;
+  --danger: #f2b8b5;
+  --danger-soft: #3a1f1d;
+
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+
+  color-scheme: dark;
+}
