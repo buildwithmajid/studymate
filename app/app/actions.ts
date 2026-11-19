@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { courseColors } from "@/components/ui/misc";
@@ -98,4 +98,15 @@ async function setArchived(courseId: string, archived: boolean): Promise<ActionR
   if (updated.length === 0) return { ok: false, error: "Mata kuliah tidak ditemukan." };
   refresh();
   return { ok: true };
+}
+
+/** Data ringan untuk command palette: mata kuliah aktif milik user. */
+export async function paletteCourses() {
+  const user = await requireUser();
+  return db
+    .select({ id: schema.courses.id, name: schema.courses.name, code: schema.courses.code })
+    .from(schema.courses)
+    .where(and(eq(schema.courses.userId, user.id), isNull(schema.courses.archivedAt)))
+    .orderBy(desc(schema.courses.updatedAt))
+    .limit(50);
 }

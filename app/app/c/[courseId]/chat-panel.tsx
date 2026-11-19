@@ -211,7 +211,7 @@ export function ChatPanel({
         <div ref={endRef} />
       </div>
 
-      <div className="sticky bottom-0 -mx-1 bg-paper px-1 pb-4 pt-2">
+      <div className="sticky bottom-14 -mx-1 bg-paper px-1 pb-4 pt-2 lg:bottom-0">
         {enabled ? (
           <form
             className="max-w-[72ch] rounded-md border border-rule bg-surface focus-within:border-accent"

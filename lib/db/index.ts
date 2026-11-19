@@ -18,7 +18,10 @@ type Holder = { db?: DB; kind?: "postgres" | "pglite" };
 const g = globalThis as typeof globalThis & { __studymateDb?: Holder };
 const holder: Holder = (g.__studymateDb ??= {});
 
-export const pgliteDir = path.join(process.cwd(), ".data", "pglite");
+// PGLITE_DIR dipakai tes end-to-end agar tidak menyentuh database dev.
+export const pgliteDir = process.env.PGLITE_DIR
+  ? path.resolve(process.env.PGLITE_DIR)
+  : path.join(process.cwd(), ".data", "pglite");
 export const usingPglite = !process.env.DATABASE_URL;
 
 function create(): DB {

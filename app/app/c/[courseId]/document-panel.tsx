@@ -137,11 +137,13 @@ export function useUploads(courseId: string) {
     />
   );
 
+  const openPicker = useCallback(() => inputRef.current?.click(), []);
+
   return {
     uploads,
     dragging,
     input,
-    openPicker: () => inputRef.current?.click(),
+    openPicker,
     dismiss: (key: string) => setUploads((list) => list.filter((u) => u.key !== key)),
   };
 }

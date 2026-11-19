@@ -4,7 +4,7 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 
-type Theme = "system" | "light" | "dark";
+export type Theme = "system" | "light" | "dark";
 const EVENT = "studymate:theme";
 
 function read(): Theme {
@@ -25,7 +25,7 @@ function subscribe(cb: () => void) {
   };
 }
 
-function apply(theme: Theme) {
+export function applyTheme(theme: Theme) {
   try {
     if (theme === "system") localStorage.removeItem("theme");
     else localStorage.setItem("theme", theme);
@@ -60,7 +60,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           aria-checked={theme === value}
           aria-label={label}
           title={label}
-          onClick={() => apply(value)}
+          onClick={() => applyTheme(value)}
           className={cn(
             "grid size-7 place-items-center rounded-[3px] text-ink-muted transition-colors duration-150",
             "hover:text-ink aria-checked:bg-ink/[0.07] aria-checked:text-ink",

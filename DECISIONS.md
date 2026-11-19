@@ -69,3 +69,11 @@ Catatan singkat keputusan yang menyimpang dari / memperjelas `PROMPT.md`.
 - **Dialog** memakai `<dialog>` bawaan. Penting: Next 16 dengan Cache Components menyembunyikan halaman lama lewat `<Activity>` (tidak di-unmount); dialog modal yang tertinggal terbuka di halaman tersembunyi membuat halaman baru tidak bisa difokus. Dialog ditutup sebelum navigasi dan di cleanup `useLayoutEffect`. Lihat `node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`.
 - **Flashcard + spaced repetition** belum dikerjakan.
 - Diuji end-to-end dengan server tiruan (termasuk soal sengaja tidak valid yang harus dibuang); **belum diuji dengan GPT-6 Luna sungguhan** — terutama dukungan `response_format: json_schema` di OpenRouter untuk model itu.
+
+
+## Fase 6 — Poles
+
+- **Halaman `/app/settings`**: profil (ubah nama), statistik data, dan hapus akun permanen. Hapus akun dikonfirmasi dengan mengetik nama persis — `DELETE FROM user WHERE id = ...` menghapus semua data lewat `ON DELETE CASCADE`. File di storage lokal belum dihapus (TODO saat pindah S3/R2).
+- **Link navigasi ke Settings** ditambahkan: nama user di header sekarang bisa diklik ke `/app/settings`, dan command palette punya item "Pengaturan".
+- **README** diperluas: diagram arsitektur Mermaid (alur data + pipeline RAG), tabel variabel lingkungan lengkap, struktur folder lebih detail, bagian keputusan teknis.
+- **Google OAuth sudah siap** sejak Fase 2 — `lib/auth.ts` membaca `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`, form login/register menampilkan tombol Google kalau keduanya diisi. Belum diuji karena butuh Google Cloud Console.

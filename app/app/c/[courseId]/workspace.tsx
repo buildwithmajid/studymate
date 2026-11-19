@@ -3,7 +3,8 @@
 import { ArrowLeft, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { UPLOAD_EVENT } from "@/components/command-palette";
 import type { CourseColor } from "@/app/app/course-list";
 import { CourseSwatch } from "@/components/ui/misc";
 import type { ViewerTarget } from "@/components/workspace/pdf-viewer";
@@ -41,10 +42,22 @@ export function Workspace({
   llmEnabled: boolean;
 }) {
   const uploads = useUploads(course.id);
+  const { openPicker } = uploads;
+  // "Unggah materi" dari command palette.
+  useEffect(() => {
+    window.addEventListener(UPLOAD_EVENT, openPicker);
+    return () => window.removeEventListener(UPLOAD_EVENT, openPicker);
+  }, [openPicker]);
   usePollWhileBusy(documents);
   const [deselected, setDeselected] = useState<Set<string>>(new Set());
   const [viewer, setViewer] = useState<ViewerTarget | null>(null);
-  const [summaryDocId, setSummaryDocId] = useState<string | null>(null);
+  const [summaryDocId, setSummaryDocIdState] = useState<string | null>(null);
+  // Layar sempit: satu panel pada satu waktu, dipilih lewat tab bawah.
+  const [mobileTab, setMobileTab] = useState<"materi" | "tanya">("tanya");
+  const setSummaryDocId = (id: string | null) => {
+    setSummaryDocIdState(id);
+    if (id) setMobileTab("tanya");
+  };
   const [quizDialog, setQuizDialog] = useState(0); // 0 = tertutup; angka baru = buka dengan state segar
 
   const ready = useMemo(() => documents.filter((d) => d.status === "ready"), [documents]);
@@ -78,6 +91,7 @@ export function Workspace({
     <div
       className={cn(
         "grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10",
+        !empty && "pb-16 lg:pb-0",
         viewer && "xl:grid-cols-[260px_minmax(0,1fr)_minmax(0,1fr)]",
       )}
     >
@@ -95,6 +109,7 @@ export function Workspace({
           <h1 className="mt-1 font-display text-h2 text-ink">{course.name}</h1>
         </div>
 
+        <div className={cn("flex flex-col gap-8", !empty && mobileTab === "tanya" && "hidden lg:flex")}>
         <DocumentList
           documents={documents}
           uploads={uploads.uploads}
@@ -123,6 +138,7 @@ export function Workspace({
                   <Link
                     href={`/app/c/${course.id}?chat=${c.id}`}
                     scroll={false}
+                    onClick={() => setMobileTab("tanya")}
                     aria-current={c.id === activeChatId ? "page" : undefined}
                     className="-mx-2 flex flex-col rounded-sm px-2 py-2 hover:bg-ink/[0.03] aria-[current=page]:bg-ink/[0.05]"
                   >
@@ -164,9 +180,10 @@ export function Workspace({
             {quizzes.length === 0 && <p className="mt-3 text-small text-ink-muted">Belum ada kuis.</p>}
           </section>
         )}
+        </div>
       </aside>
 
-      <main className="min-w-0">
+      <main className={cn("min-w-0", !empty && mobileTab === "materi" && "hidden lg:block")}>
         {empty ? (
           <UploadDropzone courseName={course.name} onPick={uploads.openPicker} />
         ) : summaryDoc ? (
@@ -218,6 +235,31 @@ export function Workspace({
           documents={ready.map((d) => ({ id: d.id, title: d.title, pageCount: d.pageCount }))}
           initialSelected={[...selected]}
         />
+      )}
+
+      {!empty && (
+        <nav
+          aria-label="Panel"
+          className="fixed inset-x-0 bottom-0 z-20 grid h-14 grid-cols-2 border-t border-rule bg-surface lg:hidden"
+        >
+          {(
+            [
+              ["materi", `Materi · ${documents.length}`],
+              ["tanya", summaryDoc ? "Ringkasan" : "Tanya"],
+            ] as const
+          ).map(([tab, label]) => (
+            <button
+              key={tab}
+              type="button"
+              aria-pressed={mobileTab === tab}
+              onClick={() => setMobileTab(tab)}
+              className="relative text-ui font-medium text-ink-muted aria-pressed:text-ink"
+            >
+              {label}
+              {mobileTab === tab && <span aria-hidden className="absolute inset-x-8 top-0 h-0.5 bg-accent" />}
+            </button>
+          ))}
+        </nav>
       )}
 
       {uploads.dragging && <DragOverlay courseName={course.name} />}

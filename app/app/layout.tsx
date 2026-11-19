@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
+import { CommandPalette } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { getSessionUser } from "@/lib/dal";
 
@@ -14,6 +15,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             StudyMate
           </Link>
           <div className="flex items-center gap-3">
+            <Suspense fallback={null}>
+              <CommandPalette />
+            </Suspense>
             <ThemeToggle />
             <Suspense fallback={<span className="h-7 w-24" />}>
               <UserMenu />
@@ -31,9 +35,13 @@ async function UserMenu() {
   if (!user) return null;
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden max-w-[16ch] truncate text-small text-ink-muted sm:inline" title={user.email}>
+      <Link
+        href="/app/settings"
+        className="hidden max-w-[16ch] truncate text-small text-ink-muted hover:text-ink sm:inline"
+        title={`${user.email} · Pengaturan`}
+      >
         {user.name}
-      </span>
+      </Link>
       <form action={signOut}>
         <Button type="submit" size="sm" variant="ghost">
           Keluar

@@ -2,6 +2,7 @@
 
 import { Archive, ArchiveRestore, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
@@ -50,7 +51,15 @@ const colorLabels: Record<CourseColor, string> = {
 
 export function CourseList({ courses }: { courses: CourseItem[] }) {
   const [items, apply] = useOptimistic(courses, reducer);
-  const [creating, setCreating] = useState(false);
+  const router = useRouter();
+  // "?baru=1" (dari command palette) membuka formulir mata kuliah baru.
+  const wantNew = useSearchParams().get("baru") === "1";
+  const [creatingState, setCreatingState] = useState(false);
+  const creating = creatingState || wantNew;
+  const setCreating = (value: boolean) => {
+    setCreatingState(value);
+    if (!value && wantNew) router.replace("/app", { scroll: false });
+  };
   const [editingId, setEditingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const toast = useToast();
