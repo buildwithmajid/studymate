@@ -24,6 +24,7 @@ async function Courses() {
     code: c.code,
     color: c.color as CourseColor,
     archived: Boolean(c.archivedAt),
+    docCount: c.docCount,
     activity:
       c.updatedAt.getTime() - c.createdAt.getTime() > 1000
         ? `Diubah ${relativeTime(c.updatedAt, now)}`

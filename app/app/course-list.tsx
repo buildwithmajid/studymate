@@ -27,6 +27,7 @@ export type CourseItem = {
   color: CourseColor;
   activity: string;
   archived: boolean;
+  docCount: number;
 };
 
 type Op = { type: "archive" | "restore"; id: string };
@@ -189,7 +190,9 @@ function CourseRow({ course, onEdit, onArchive }: { course: CourseItem; onEdit: 
         <CourseSwatch color={course.color} />
         <span className="w-16 shrink-0 font-mono text-meta text-ink-muted">{course.code ?? "—"}</span>
         <span className="min-w-0 flex-1 truncate font-display text-h3 text-ink">{course.name}</span>
-        <span className="hidden font-mono text-meta text-ink-muted sm:inline">0 dok</span>
+        <span className="hidden font-mono text-meta text-ink-muted sm:inline">
+            {course.docCount} {course.docCount === 1 ? "dok" : "dok"}
+          </span>
         <span className="hidden w-48 text-right text-small text-ink-muted md:inline">{course.activity}</span>
       </Link>
       <div className="flex gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">

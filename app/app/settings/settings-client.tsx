@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { deleteAccount, updateProfile, type ProfileResult } from "./actions";
+import { deleteAccount, updateProfile } from "./actions";
 
 export function SettingsClient({
   user,

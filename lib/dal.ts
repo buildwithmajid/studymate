@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -34,9 +34,28 @@ export async function listCourses() {
     .from(schema.courses)
     .where(eq(schema.courses.userId, user.id))
     .orderBy(desc(schema.courses.updatedAt));
+
+  if (rows.length === 0) return { active: [], archived: [] };
+
+  // Hitung dokumen (belum dihapus) per mata kuliah sekali jalan.
+  const docCounts = await db
+    .select({ courseId: schema.documents.courseId, n: count() })
+    .from(schema.documents)
+    .where(
+      and(
+        eq(schema.documents.userId, user.id),
+        inArray(schema.documents.courseId, rows.map((r) => r.id)),
+        isNull(schema.documents.deletedAt),
+      ),
+    )
+    .groupBy(schema.documents.courseId);
+
+  const countMap = new Map(docCounts.map((d) => [d.courseId, d.n]));
+  const withCount = rows.map((r) => ({ ...r, docCount: countMap.get(r.id) ?? 0 }));
+
   return {
-    active: rows.filter((c) => !c.archivedAt),
-    archived: rows.filter((c) => c.archivedAt),
+    active: withCount.filter((c) => !c.archivedAt),
+    archived: withCount.filter((c) => c.archivedAt),
   };
 }
 
