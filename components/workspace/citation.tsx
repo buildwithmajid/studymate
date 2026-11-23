@@ -53,6 +53,7 @@ export function SourceList({ citations, onOpen }: { citations: CitationData[]; o
           <button
             type="button"
             onClick={() => onOpen?.(c)}
+            aria-label={`Sumber ${c.n}: ${c.documentTitle}, halaman ${c.page}`}
             className="group inline-flex items-baseline gap-2 rounded-sm text-left font-mono text-meta text-ink-muted hover:text-ink"
           >
             <span className="text-accent">{c.n}</span>

@@ -1,10 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 
-/*
- * Tema Tailwind dikunci ke token StudyMate: palet, skala teks, radius, dan bayangan
- * bawaan Tailwind dimatikan supaya tidak ada nilai di luar sistem desain.
- */
 @theme inline {
   --color-*: initial;
   --color-transparent: transparent;
@@ -22,11 +18,11 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
 
-  --font-display: var(--font-newsreader), "Georgia", serif;
+  --font-display: var(--font-plex-sans), system-ui, sans-serif;
   --font-sans: var(--font-plex-sans), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-serif: var(--font-newsreader), "Georgia", serif;
 
-  /* Skala teks: 12 / 13 / 14 / 16 / 20 / 28 / 40 — tidak ada ukuran lain. */
   --text-*: initial;
   --text-meta: 0.75rem;
   --text-meta--line-height: 1rem;
@@ -40,32 +36,71 @@
   --text-h3--line-height: 1.75rem;
   --text-h2: 1.75rem;
   --text-h2--line-height: 2.125rem;
-  --text-h1: 2.5rem;
-  --text-h1--line-height: 2.875rem;
+  --text-h1: 2.75rem;
+  --text-h1--line-height: 3.1rem;
 
   --radius-*: initial;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
   --radius-full: 9999px;
 
   --shadow-*: initial;
   --shadow-float: var(--shadow-float);
 
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px) scale(0.98);
   }
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes pulse-flow {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.enter-up {
+  animation: enter-up 420ms var(--ease-out) both;
+}
+
+.animate-float-slow {
+  animation: float-slow 5.5s ease-in-out infinite;
+}
+
+.animate-pulse-flow {
+  stroke-dasharray: 6 6;
+  animation: pulse-flow 1.4s linear infinite;
 }
 
 /* Sorotan kutipan di viewer PDF (text layer pdf.js). */
 .react-pdf__Page__textContent mark.pdf-hl {
-  background: color-mix(in srgb, #ffd400 45%, transparent);
+  background: color-mix(in srgb, #facc15 48%, transparent);
   color: transparent;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 
 /* Isi jawaban AI (markdown). */
@@ -91,8 +126,8 @@
   font-size: 0.875em;
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: 4px;
-  padding: 0 0.25em;
+  border-radius: 6px;
+  padding: 0.05em 0.3em;
 }
 
 @layer base {
@@ -111,7 +146,7 @@
 
   ::selection {
     background: var(--highlight);
-    color: var(--ink);
+    color: #0f172a;
   }
 
   :focus-visible {

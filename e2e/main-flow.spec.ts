@@ -40,7 +40,7 @@ test("alur utama mahasiswa", async ({ page, browser }) => {
   await ask.fill("Kapan graf punya sirkuit Euler?");
   await ask.press("Enter");
   await expect(page).toHaveURL(/\?chat=/);
-  const source = page.getByRole("button", { name: /^Sumber 1:/ });
+  const source = page.getByRole("button", { name: /^Sumber 1:/ }).first();
   await expect(source).toBeVisible();
 
   // Klik sitasi → viewer terbuka di halaman yang dikutip, dengan sorotan

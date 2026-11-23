@@ -35,6 +35,8 @@ export function ChatPanel({
   chatId,
   initialMessages,
   documentIds,
+  selectedCount,
+  totalReadyCount,
   enabled,
   onOpenCitation,
   onSummarize,
@@ -45,6 +47,8 @@ export function ChatPanel({
   chatId: string | null;
   initialMessages: ChatMessage[];
   documentIds: string[] | undefined;
+  selectedCount: number;
+  totalReadyCount: number;
   enabled: boolean;
   onOpenCitation: (c: StoredCitation) => void;
   onSummarize: () => void;
@@ -173,23 +177,50 @@ export function ChatPanel({
     return "";
   };
 
+  const starterPrompts = [
+    "Apa saja konsep utama yang dibahas di materi ini?",
+    "Rangkum definisi dan istilah penting yang sering keluar di ujian.",
+    "Jelaskan bagian yang paling sulit di materi ini dengan contoh sederhana.",
+  ];
+
   return (
-    <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
+    <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col">
       <div className="flex-1">
         {messages.length === 0 ? (
-          <div className="max-w-[60ch] border-l-2 border-rule pl-4">
-            <p className="font-display text-h3 text-ink">Tanya apa saja tentang {courseName}.</p>
+          <div className="max-w-[66ch] pt-2 sm:pt-6">
+            <p className="font-mono text-meta text-ink-muted">Catatan tanya jawab</p>
+            <h2 className="mt-2 font-display text-h2 text-ink">Tanya apa saja tentang {courseName}.</h2>
             <p className="mt-2 text-body text-ink-muted">
-              Jawaban diambil dari materi yang kamu unggah, lengkap dengan halaman sumbernya. Klik nomor sitasi untuk
-              membuka halamannya.
+              Jawaban diambil langsung dari PDF yang kamu centang di kiri, lengkap dengan halaman sumbernya. Klik nomor
+              sitasi untuk membuka halamannya.
             </p>
+            {enabled && (
+              <div className="mt-6">
+                <p className="font-mono text-meta text-ink-muted">Atau mulai dari pertanyaan ini</p>
+                <div className="mt-2.5 flex flex-col gap-2">
+                  {starterPrompts.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      disabled={busy || selectedCount === 0}
+                      onClick={() => void ask(prompt)}
+                      className="flex items-center justify-between gap-3 rounded-md border border-rule bg-surface px-4 py-3 text-left text-ui text-ink shadow-[0_1px_2px_rgb(15_23_42/0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-accent/50 hover:bg-accent-soft/40 disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      <span>{prompt}</span>
+                      <ArrowUp className="size-4 shrink-0 rotate-45 text-ink-muted" strokeWidth={1.5} aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
-          <ol className="flex max-w-[72ch] flex-col gap-8 pb-8">
+          <ol className="flex max-w-[72ch] flex-col gap-7 pb-8">
             {messages.map((m, i) =>
               m.role === "user" ? (
-                <li key={m.id} className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-md bg-surface px-3 py-2 text-ui text-ink">
-                  {m.content}
+                <li key={m.id} className="rounded-md border border-rule bg-surface px-4 py-3">
+                  <p className="font-mono text-meta text-ink-muted">Kamu</p>
+                  <p className="mt-1 whitespace-pre-wrap text-body text-ink">{m.content}</p>
                 </li>
               ) : (
                 <li key={m.id}>
@@ -211,29 +242,39 @@ export function ChatPanel({
         <div ref={endRef} />
       </div>
 
-      <div className="sticky bottom-14 -mx-1 bg-paper px-1 pb-4 pt-2 lg:bottom-0">
+      <div className="sticky bottom-14 -mx-1 bg-paper px-1 pb-4 pt-3 lg:bottom-0">
         {enabled ? (
           <form
-            className="max-w-[72ch] rounded-md border border-rule bg-surface focus-within:border-accent"
+            className="max-w-[72ch] rounded-md border border-rule bg-surface shadow-[0_1px_2px_rgb(26_26_24/0.04)] transition-colors focus-within:border-accent"
             onSubmit={(e) => {
               e.preventDefault();
               void ask(question);
             }}
           >
-            <div className="flex flex-wrap gap-1 border-b border-rule px-2 py-1.5">
-              <Button size="sm" variant="ghost" onClick={onSummarize}>
-                <FileText /> Ringkas dokumen
-              </Button>
-              <Button size="sm" variant="ghost" onClick={onCreateQuiz}>
-                <ListChecks /> Buat kuis
-              </Button>
-              {messages.some((m) => m.role === "assistant" && !m.streaming && m.citations.length > 0) && (
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => ask("Jelaskan jawaban terakhir dengan lebih sederhana, pakai contoh.")}>
-                  Jelaskan lebih sederhana
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-2.5 py-1.5">
+              <div className="flex flex-wrap gap-1">
+                <Button size="sm" variant="ghost" onClick={onSummarize}>
+                  <FileText /> Ringkas dokumen
                 </Button>
-              )}
+                <Button size="sm" variant="ghost" onClick={onCreateQuiz}>
+                  <ListChecks /> Buat kuis
+                </Button>
+                {messages.some((m) => m.role === "assistant" && !m.streaming && m.citations.length > 0) && (
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => ask("Jelaskan jawaban terakhir dengan lebih sederhana, pakai contoh.")}>
+                    Jelaskan lebih sederhana
+                  </Button>
+                )}
+              </div>
+              <span
+                className={cn(
+                  "rounded-sm px-1.5 py-0.5 font-mono text-meta",
+                  selectedCount === 0 ? "bg-danger-soft text-danger" : "bg-paper text-ink-muted",
+                )}
+              >
+                {selectedCount === 0 ? "Belum ada materi dicentang" : `${selectedCount}/${totalReadyCount} materi aktif`}
+              </span>
             </div>
-            <div className="flex items-end gap-2 p-2">
+            <div className="flex items-end gap-2 p-2.5">
               <label htmlFor="ask" className="sr-only">
                 Pertanyaan
               </label>
@@ -262,7 +303,13 @@ export function ChatPanel({
                   <Square />
                 </Button>
               ) : (
-                <Button size="icon" variant="primary" type="submit" aria-label="Kirim pertanyaan" disabled={!question.trim()}>
+                <Button
+                  size="icon"
+                  variant="primary"
+                  type="submit"
+                  aria-label="Kirim pertanyaan"
+                  disabled={!question.trim() || selectedCount === 0}
+                >
                   <ArrowUp />
                 </Button>
               )}

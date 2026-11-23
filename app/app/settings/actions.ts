@@ -1,6 +1,7 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -20,6 +21,7 @@ export async function updateProfile(input: z.input<typeof profileSchema>): Promi
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
 
   await db.update(schema.user).set({ name: parsed.data.name }).where(eq(schema.user.id, user.id));
+  refresh();
   return { ok: true };
 }
 
@@ -47,7 +49,7 @@ export async function getAccountStats() {
   const user = await requireUser();
   const [courseCount, docCount, chatCount, quizCount] = await Promise.all([
     db.$count(schema.courses, eq(schema.courses.userId, user.id)),
-    db.$count(schema.documents, eq(schema.documents.userId, user.id)),
+    db.$count(schema.documents, and(eq(schema.documents.userId, user.id), isNull(schema.documents.deletedAt))),
     db.$count(schema.chats, eq(schema.chats.userId, user.id)),
     db.$count(schema.quizzes, eq(schema.quizzes.userId, user.id)),
   ]);

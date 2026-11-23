@@ -213,12 +213,12 @@ export function DocumentList({
     <section aria-label="Materi">
       <div className="flex items-center justify-between">
         <h2 className="font-mono text-meta text-ink-muted">Materi{docs.length > 0 && ` · ${docs.length}`}</h2>
-        <Button size="sm" variant="ghost" onClick={onPick}>
+        <Button size="sm" variant="secondary" onClick={onPick}>
           <FileUp /> Unggah
         </Button>
       </div>
 
-      <ul className="mt-1 border-t border-rule">
+      <ul className="mt-2.5 flex flex-col divide-y divide-rule border-t border-rule">
         {uploads.map((u) => (
           <li key={u.key} className="flex flex-col gap-1.5 border-b border-rule py-2.5">
             <div className="flex items-center justify-between gap-3">
@@ -249,7 +249,7 @@ export function DocumentList({
         {docs.map((d) => {
           const ready = d.status === "ready";
           return (
-            <li key={d.id} className="group flex flex-col gap-0.5 border-b border-rule py-2">
+            <li key={d.id} className="group flex flex-col gap-1 py-2.5">
               <div className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -264,7 +264,7 @@ export function DocumentList({
                   type="button"
                   onClick={() => ready && onOpen(d)}
                   disabled={!ready}
-                  className="min-w-0 flex-1 truncate text-left text-ui text-ink enabled:hover:underline enabled:hover:decoration-rule enabled:hover:underline-offset-2"
+                  className="min-w-0 flex-1 truncate text-left text-ui text-ink enabled:hover:text-accent enabled:hover:underline enabled:hover:decoration-accent/40 enabled:hover:underline-offset-2"
                   title={ready ? `Buka ${d.title}` : d.title}
                 >
                   {d.title}
@@ -279,7 +279,7 @@ export function DocumentList({
                     <span title="Embedding belum aktif: pencarian memakai kata kunci saja."> · kata kunci</span>
                   )}
                 </span>
-                <span className="flex gap-0.5 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                <span className="flex gap-0.5 transition-opacity sm:opacity-40 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
                   {ready && (
                     <Button
                       size="icon"
@@ -319,14 +319,24 @@ export function UploadDropzone({ courseName, onPick }: { courseName: string; onP
     <button
       type="button"
       onClick={onPick}
-      className="flex w-full flex-col items-start gap-3 rounded-md border border-dashed border-rule bg-surface px-6 py-10 text-left transition-colors hover:border-ink-muted sm:px-10 sm:py-14"
+      className="group flex w-full flex-col items-start gap-4 rounded-md border border-dashed border-rule bg-surface px-6 py-10 text-left transition-colors hover:border-accent sm:px-10 sm:py-14"
     >
-      <FileUp className="size-5 text-ink-muted" strokeWidth={1.5} />
-      <span className="font-display text-h3 text-ink">Unggah slide atau modul {courseName}</span>
-      <span className="max-w-[52ch] text-ui text-ink-muted">
-        Tarik file PDF ke halaman ini, atau klik untuk memilih. Bisa beberapa file sekaligus.
+      <span className="grid size-10 place-items-center rounded-sm border border-rule bg-paper text-accent transition-colors group-hover:border-accent/40 group-hover:bg-accent-soft">
+        <FileUp className="size-5" strokeWidth={1.5} />
       </span>
-      <span className="font-mono text-meta text-ink-muted">PDF · maks. {formatBytes(MAX_UPLOAD_BYTES)} per file</span>
+      <div>
+        <span className="block font-display text-h2 text-ink">Unggah slide atau modul {courseName}</span>
+        <span className="mt-2 block max-w-[52ch] text-body text-ink-muted">
+          Tarik file PDF ke halaman ini, atau klik di sini untuk memilih dari komputer. Bisa unggah beberapa file
+          sekaligus.
+        </span>
+      </div>
+      <span className="inline-flex items-center gap-3">
+        <span className="inline-flex h-9 items-center rounded-sm bg-accent px-3.5 text-ui font-medium text-on-accent group-hover:bg-accent-hover">
+          Pilih file PDF
+        </span>
+        <span className="font-mono text-meta text-ink-muted">PDF · maks. {formatBytes(MAX_UPLOAD_BYTES)} per file</span>
+      </span>
     </button>
   );
 }

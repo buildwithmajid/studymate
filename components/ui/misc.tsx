@@ -45,14 +45,14 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** Strip warna kecil untuk label mata kuliah. Warna label bukan bagian palet UI. */
+/** Strip warna modern untuk label mata kuliah. */
 export const courseColors = {
-  hijau: "#2f7d5b",
-  biru: "#3a6ea5",
-  bata: "#b4532a",
-  ungu: "#6b5b95",
-  kunyit: "#b8860b",
-  abu: "#7a776d",
+  hijau: "#10b981",
+  biru: "#2563eb",
+  bata: "#f97316",
+  ungu: "#0ea5e9",
+  kunyit: "#eab308",
+  abu: "#64748b",
 } as const;
 
 export function CourseSwatch({ color }: { color: keyof typeof courseColors }) {

@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/ui/brand-mark";
 
 /** Kolom formulir di kiri, potongan UI asli di kanan (desktop). Tanpa ilustrasi. */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col px-4 py-6 sm:px-10">
-        <Link href="/" className="w-fit font-display text-h3 text-ink">
-          StudyMate
+        <Link href="/" className="inline-flex w-fit items-center gap-2.5 text-ink">
+          <BrandMark />
+          <span className="font-display text-h3 font-semibold tracking-tight">StudyMate</span>
         </Link>
         <main className="flex flex-1 flex-col justify-center py-12">
           <div className="w-full max-w-[380px]">{children}</div>

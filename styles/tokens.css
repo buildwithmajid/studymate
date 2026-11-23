@@ -1,64 +1,62 @@
 /*
- * StudyMate design tokens.
- * Konsep: "buku catatan yang rapi" — kertas, tinta, satu aksen hijau tinta, stabilo kuning.
- * Semua warna di UI HARUS lewat token ini. Lihat /styleguide.
+ * StudyMate design tokens — Modern Clean Tech (Crisp Slate + Electric Cobalt + Deep Obsidian Dark).
  */
 
 :root {
-  --paper: #f6f4ef;
+  --paper: #f8fafc;
   --surface: #ffffff;
-  --ink: #1a1a18;
-  --ink-muted: #6b6960;
-  --rule: #e3dfd5;
-  --accent: #1f5c4a;
-  --accent-hover: #174a3b;
-  --accent-soft: #e3ece6;
-  --on-accent: #f6f4ef;
-  --highlight: #ffe98a;
-  --danger: #b3261e;
-  --danger-soft: #f7e4e2;
+  --ink: #0f172a;
+  --ink-muted: #64748b;
+  --rule: #e2e8f0;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --on-accent: #ffffff;
+  --highlight: #fef08a;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
 
-  --shadow-float: 0 1px 2px rgb(26 26 24 / 0.06), 0 8px 24px -8px rgb(26 26 24 / 0.18);
+  --shadow-float: 0 4px 12px rgb(15 23 42 / 0.06), 0 16px 36px -12px rgb(15 23 42 / 0.14);
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #141413;
-    --surface: #1c1b19;
-    --ink: #eceae4;
-    --ink-muted: #9a978d;
-    --rule: #2c2a26;
-    --accent: #6fbf9f;
-    --accent-hover: #86cdb0;
-    --accent-soft: #1f2e28;
-    --on-accent: #141413;
-    --highlight: #5c4f14;
-    --danger: #f2b8b5;
-    --danger-soft: #3a1f1d;
+    --paper: #090b10;
+    --surface: #111520;
+    --ink: #f8fafc;
+    --ink-muted: #94a3b8;
+    --rule: #1e293b;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-soft: #172554;
+    --on-accent: #ffffff;
+    --highlight: #854d0e;
+    --danger: #f87171;
+    --danger-soft: #450a0a;
 
-    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+    --shadow-float: 0 4px 16px rgb(0 0 0 / 0.45), 0 20px 48px -12px rgb(0 0 0 / 0.7);
 
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --paper: #141413;
-  --surface: #1c1b19;
-  --ink: #eceae4;
-  --ink-muted: #9a978d;
-  --rule: #2c2a26;
-  --accent: #6fbf9f;
-  --accent-hover: #86cdb0;
-  --accent-soft: #1f2e28;
-  --on-accent: #141413;
-  --highlight: #5c4f14;
-  --danger: #f2b8b5;
-  --danger-soft: #3a1f1d;
+  --paper: #090b10;
+  --surface: #111520;
+  --ink: #f8fafc;
+  --ink-muted: #94a3b8;
+  --rule: #1e293b;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: #172554;
+  --on-accent: #ffffff;
+  --highlight: #854d0e;
+  --danger: #f87171;
+  --danger-soft: #450a0a;
 
-  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+  --shadow-float: 0 4px 16px rgb(0 0 0 / 0.45), 0 20px 48px -12px rgb(0 0 0 / 0.7);
 
   color-scheme: dark;
 }

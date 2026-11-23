@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Pencil, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRight, BookOpen, FileText, Pencil, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
@@ -62,11 +62,18 @@ export function CourseList({ courses }: { courses: CourseItem[] }) {
     if (!value && wantNew) router.replace("/app", { scroll: false });
   };
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [, startTransition] = useTransition();
   const toast = useToast();
 
   const active = items.filter((c) => !c.archived);
   const archived = items.filter((c) => c.archived);
+  const totalDocs = active.reduce((sum, c) => sum + c.docCount, 0);
+
+  const q = query.trim().toLowerCase();
+  const visible = q
+    ? active.filter((c) => c.name.toLowerCase().includes(q) || (c.code ?? "").toLowerCase().includes(q))
+    : active;
 
   function fail(res: ActionResult, fallback: string) {
     if (!res.ok) toast({ tone: "danger", title: res.error ?? fallback });
@@ -94,12 +101,14 @@ export function CourseList({ courses }: { courses: CourseItem[] }) {
   }
 
   return (
-    <div>
-      <div className="flex items-end justify-between gap-4">
+    <div className="enter-up">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-6">
         <div>
-          <h1 className="font-display text-h2 text-ink">Mata kuliah</h1>
-          <p className="mt-1 font-mono text-meta text-ink-muted">
-            {active.length} aktif{archived.length > 0 && ` · ${archived.length} diarsipkan`}
+          <p className="font-mono text-meta font-medium text-accent">Ruang belajar</p>
+          <h1 className="mt-1 font-display text-h1 font-semibold tracking-tight text-ink">Mata kuliah</h1>
+          <p className="mt-1.5 font-mono text-meta text-ink-muted">
+            {active.length} aktif · {totalDocs} dokumen
+            {archived.length > 0 && ` · ${archived.length} diarsipkan`}
           </p>
         </div>
         {!creating && active.length > 0 && (
@@ -111,7 +120,7 @@ export function CourseList({ courses }: { courses: CourseItem[] }) {
 
       {creating && (
         <CourseForm
-          className="mt-8"
+          className="mt-6"
           submitLabel="Buat mata kuliah"
           pendingLabel="Membuat…"
           onCancel={() => setCreating(false)}
@@ -124,47 +133,89 @@ export function CourseList({ courses }: { courses: CourseItem[] }) {
       )}
 
       {active.length === 0 && !creating ? (
-        <div className="mt-10 border-t border-rule pt-10">
-          <p className="max-w-[48ch] text-body text-ink-muted">
-            Belum ada mata kuliah. Buat satu untuk tiap mata kuliah semester ini, lalu unggah slide atau modulnya.
+        <div className="mt-8 rounded-md border border-dashed border-rule bg-surface p-8 sm:p-10">
+          <div className="grid size-10 place-items-center rounded-sm border border-rule bg-paper text-accent">
+            <BookOpen className="size-5" strokeWidth={1.5} />
+          </div>
+          <h2 className="mt-4 font-display text-h3 text-ink">Mulai dari satu mata kuliah</h2>
+          <p className="mt-2 max-w-[48ch] text-body text-ink-muted">
+            Buat folder untuk tiap mata kuliah semester ini, lalu unggah slide atau modul PDF-nya untuk mulai bertanya dan
+            latihan kuis.
           </p>
-          <Button className="mt-4" onClick={() => setCreating(true)}>
+          <Button variant="primary" className="mt-6" onClick={() => setCreating(true)}>
             <Plus /> Buat mata kuliah pertama
           </Button>
         </div>
       ) : (
-        <ul className="mt-8 divide-y divide-rule border-y border-rule">
-          {active.map((c) =>
-            editingId === c.id ? (
-              <li key={c.id} className="py-4">
-                <CourseForm
-                  initial={c}
-                  submitLabel="Simpan"
-                  pendingLabel="Menyimpan…"
-                  onCancel={() => setEditingId(null)}
-                  onSubmit={async (input) => {
-                    const res = await updateCourse(c.id, input);
-                    if (res.ok) setEditingId(null);
-                    return res;
-                  }}
+        active.length > 0 && (
+          <div className="mt-6">
+            {active.length >= 4 && (
+              <div className="relative mb-4 max-w-sm">
+                <Search
+                  aria-hidden
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+                  strokeWidth={1.5}
                 />
-              </li>
-            ) : (
-              <CourseRow key={c.id} course={c} onEdit={() => setEditingId(c.id)} onArchive={() => archive(c)} />
-            ),
-          )}
-        </ul>
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Cari nama atau kode mata kuliah…"
+                  aria-label="Cari mata kuliah"
+                  className="pl-9"
+                />
+              </div>
+            )}
+
+            <div className="overflow-hidden rounded-md border border-rule bg-surface shadow-[0_2px_10px_-4px_rgb(15_23_42/0.06)]">
+              <div className="hidden items-center gap-4 border-b border-rule bg-paper/60 px-4 py-2 font-mono text-meta text-ink-muted sm:flex">
+                <span className="w-[78px] shrink-0">Kode</span>
+                <span className="min-w-0 flex-1">Mata kuliah</span>
+                <span className="w-20 text-right">Materi</span>
+                <span className="hidden w-44 text-right md:inline">Aktivitas</span>
+                <span className="w-24" aria-hidden />
+              </div>
+
+              {visible.length === 0 ? (
+                <p className="px-4 py-8 text-center text-ui text-ink-muted">
+                  Tidak ada mata kuliah yang cocok dengan &ldquo;{query}&rdquo;.
+                </p>
+              ) : (
+                <ul className="divide-y divide-rule">
+                  {visible.map((c) =>
+                    editingId === c.id ? (
+                      <li key={c.id} className="bg-paper/40 p-4">
+                        <CourseForm
+                          initial={c}
+                          submitLabel="Simpan"
+                          pendingLabel="Menyimpan…"
+                          onCancel={() => setEditingId(null)}
+                          onSubmit={async (input) => {
+                            const res = await updateCourse(c.id, input);
+                            if (res.ok) setEditingId(null);
+                            return res;
+                          }}
+                        />
+                      </li>
+                    ) : (
+                      <CourseRow key={c.id} course={c} onEdit={() => setEditingId(c.id)} onArchive={() => archive(c)} />
+                    ),
+                  )}
+                </ul>
+              )}
+            </div>
+          </div>
+        )
       )}
 
       {archived.length > 0 && (
-        <details className="group mt-12">
+        <details className="group mt-10">
           <summary className="w-fit cursor-pointer list-none font-mono text-meta text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
             <span className="inline-block transition-transform group-open:rotate-90">›</span> Diarsipkan (
             {archived.length})
           </summary>
-          <ul className="mt-3 divide-y divide-rule border-y border-rule">
+          <ul className="mt-3 divide-y divide-rule overflow-hidden rounded-md border border-rule bg-surface/70">
             {archived.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 py-2.5">
+              <li key={c.id} className="flex items-center gap-3 px-4 py-2.5">
                 <CourseSwatch color={c.color} />
                 <span className="w-16 shrink-0 font-mono text-meta text-ink-muted">{c.code ?? "—"}</span>
                 <span className="min-w-0 flex-1 truncate text-ui text-ink-muted">{c.name}</span>
@@ -182,26 +233,40 @@ export function CourseList({ courses }: { courses: CourseItem[] }) {
 
 function CourseRow({ course, onEdit, onArchive }: { course: CourseItem; onEdit: () => void; onArchive: () => void }) {
   return (
-    <li className="group relative flex items-center gap-3">
+    <li className="group relative flex items-center gap-2 px-4 transition-colors hover:bg-paper/60">
       <Link
         href={`/app/c/${course.id}`}
-        className="-mx-2 flex min-w-0 flex-1 items-center gap-3 rounded-sm px-2 py-3.5 hover:bg-ink/[0.03]"
+        className="flex min-w-0 flex-1 items-center gap-3 py-3.5 sm:gap-4"
       >
-        <CourseSwatch color={course.color} />
-        <span className="w-16 shrink-0 font-mono text-meta text-ink-muted">{course.code ?? "—"}</span>
-        <span className="min-w-0 flex-1 truncate font-display text-h3 text-ink">{course.name}</span>
-        <span className="hidden font-mono text-meta text-ink-muted sm:inline">
-            {course.docCount} {course.docCount === 1 ? "dok" : "dok"}
+        <div className="flex w-[78px] shrink-0 items-center gap-2.5">
+          <CourseSwatch color={course.color} />
+          <span className="truncate rounded-sm border border-rule bg-paper px-1.5 py-0.5 font-mono text-meta text-ink-muted">
+            {course.code ?? "—"}
           </span>
-        <span className="hidden w-48 text-right text-small text-ink-muted md:inline">{course.activity}</span>
+        </div>
+        <span className="min-w-0 flex-1 truncate font-display text-h3 font-semibold tracking-tight text-ink transition-colors group-hover:text-accent">
+          {course.name}
+        </span>
+        <span className="hidden w-20 items-center justify-end gap-1 font-mono text-meta text-ink-muted sm:inline-flex">
+          <FileText className="size-3.5" strokeWidth={1.5} aria-hidden />
+          {course.docCount} dok
+        </span>
+        <span className="hidden w-44 text-right text-small text-ink-muted md:inline">{course.activity}</span>
       </Link>
-      <div className="flex gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-        <Button size="icon" variant="ghost" aria-label={`Ubah ${course.name}`} title="Ubah" onClick={onEdit}>
-          <Pencil />
-        </Button>
-        <Button size="icon" variant="ghost" aria-label={`Arsipkan ${course.name}`} title="Arsipkan" onClick={onArchive}>
-          <Archive />
-        </Button>
+      <div className="flex w-24 shrink-0 items-center justify-end gap-0.5">
+        <div className="flex gap-0.5 opacity-100 transition-opacity sm:opacity-40 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+          <Button size="icon" variant="ghost" aria-label={`Ubah ${course.name}`} title="Ubah" onClick={onEdit}>
+            <Pencil />
+          </Button>
+          <Button size="icon" variant="ghost" aria-label={`Arsipkan ${course.name}`} title="Arsipkan" onClick={onArchive}>
+            <Archive />
+          </Button>
+        </div>
+        <ArrowRight
+          aria-hidden
+          className="ml-1 hidden size-4 text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-accent sm:block"
+          strokeWidth={1.5}
+        />
       </div>
     </li>
   );

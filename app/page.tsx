@@ -1,9 +1,11 @@
+import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { CourseSwatch } from "@/components/ui/misc";
+import { Hero3DVisual } from "@/components/hero-3d-visual";
+import { LandingDemo } from "@/components/landing-demo";
+import { RagPipelineVisual } from "@/components/rag-pipeline-visual";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { CitationMark, SourceList, type CitationData } from "@/components/workspace/citation";
 
 export const metadata: Metadata = {
   title: { absolute: "StudyMate — tanya ke materi kuliahmu" },
@@ -11,33 +13,26 @@ export const metadata: Metadata = {
     "Unggah PDF slide dan modul kuliah, tanya apa saja, dan dapat jawaban dengan nomor halaman sumbernya. Plus ringkasan dan kuis dari materimu sendiri.",
 };
 
-const c1: CitationData = {
-  n: 1,
-  documentTitle: "Bab3-Graf.pdf",
-  page: 22,
-  quote: "Graf terhubung memiliki sirkuit Euler jika dan hanya jika setiap simpulnya berderajat genap.",
-};
-const c2: CitationData = {
-  n: 2,
-  documentTitle: "Bab3-Graf.pdf",
-  page: 23,
-  quote: "Graf terhubung memiliki lintasan Euler jika dan hanya jika tepat nol atau dua simpulnya berderajat ganjil.",
-};
-
 export default function Landing() {
   return (
     <div className="min-h-dvh">
-      <header className="border-b border-rule">
-        <div className="mx-auto flex h-14 max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-8">
-          <span className="font-display text-h3 text-ink">StudyMate</span>
+      <header className="sticky top-0 z-30 border-b border-rule bg-paper/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-8">
+          <Link href="/" className="inline-flex items-center gap-2.5 text-ink">
+            <BrandMark />
+            <span className="text-h3 font-semibold tracking-tight">StudyMate</span>
+          </Link>
           <nav className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle className="hidden sm:inline-flex" />
-            <Link href="/login" className="rounded-sm px-2.5 py-1.5 text-ui font-medium text-ink hover:bg-ink/5">
+            <Link
+              href="/login"
+              className="rounded-sm px-3 py-1.5 text-ui font-medium text-ink-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
+            >
               Masuk
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-9 items-center rounded-sm bg-accent px-3.5 text-ui font-medium text-on-accent hover:bg-accent-hover"
+              className="inline-flex h-9 items-center rounded-sm bg-accent px-4 text-ui font-medium text-on-accent transition-colors hover:bg-accent-hover"
             >
               Mulai gratis
             </Link>
@@ -46,204 +41,172 @@ export default function Landing() {
       </header>
 
       <main>
-        {/* Hero */}
-        <section className="mx-auto max-w-[1120px] px-4 pb-12 pt-16 sm:px-8 sm:pt-24">
-          <h1 className="max-w-[18ch] font-display text-h1 text-ink">
-            Tanya ke slide dosenmu. Dapat jawaban plus nomor halamannya.
-          </h1>
-          <p className="mt-5 max-w-[56ch] text-body text-ink-muted">
-            StudyMate membaca PDF kuliahmu, menjawab hanya dari materi itu, dan menunjukkan halaman sumbernya. Kalau
-            jawabannya tidak ada di materi, ia bilang tidak ada.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              href="/register"
-              className="inline-flex h-10 items-center rounded-sm bg-accent px-4 text-ui font-medium text-on-accent hover:bg-accent-hover"
-            >
-              Mulai gratis
-            </Link>
-            <Link href="/login" className="text-ui font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
-              Sudah punya akun? Masuk
-            </Link>
+        {/* Hero 2 kolom split: tegas, bersih, objek 3D interaktif langsung terlihat */}
+        <section className="border-b border-rule">
+          <div className="enter-up mx-auto max-w-[1180px] px-4 py-12 sm:px-8 sm:py-16 lg:py-20">
+            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-12">
+              <div>
+                <p className="font-mono text-meta font-medium text-accent">
+                  Ruang belajar mahasiswa · PDF ke jawaban bersitasi
+                </p>
+                <h1 className="mt-4 font-sans text-[2.25rem] font-semibold leading-[1.12] tracking-tight text-ink sm:text-[2.85rem]">
+                  Tanya ke slide dosenmu. Dapat jawaban plus nomor halamannya.
+                </h1>
+                <p className="mt-4 max-w-[52ch] text-body text-ink-muted">
+                  Unggah PDF kuliah per mata kuliah. StudyMate menjawab hanya dari materimu, menyorot kutipan asli di
+                  halaman PDF, lalu membuat ringkasan dan kuis latihan.
+                </p>
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/register"
+                    className="inline-flex h-11 items-center gap-2 rounded-sm bg-accent px-5 text-ui font-medium text-on-accent transition-colors hover:bg-accent-hover"
+                  >
+                    Mulai belajar gratis <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="inline-flex h-11 items-center rounded-sm border border-rule bg-surface px-5 text-ui font-medium text-ink transition-colors hover:border-ink-muted"
+                  >
+                    Sudah punya akun? Masuk
+                  </Link>
+                </div>
+              </div>
+
+              <Hero3DVisual />
+            </div>
           </div>
         </section>
 
-        {/* Potongan workspace — komponen asli aplikasi dengan contoh isi */}
-        <section aria-label="Contoh tampilan" className="mx-auto max-w-[1120px] px-4 sm:px-8">
-          <div className="overflow-hidden rounded-md border border-rule bg-surface">
-            <div className="flex items-center gap-2 border-b border-rule px-4 py-2.5">
-              <CourseSwatch color="hijau" />
-              <span className="font-mono text-meta text-ink-muted">IF2120 · Matematika Diskrit</span>
+        {/* Bagian 2: Demo Workspace Interaktif (tegak & tajam agar enak diklik) */}
+        <section className="border-b border-rule bg-surface">
+          <div className="mx-auto max-w-[1180px] px-4 py-16 sm:px-8 sm:py-20">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-meta font-medium text-accent">Tampilan workspace</p>
+                <h2 className="mt-1.5 font-sans text-h2 font-semibold tracking-tight text-ink">
+                  Jawaban, sitasi, dan PDF bekerja di satu layar.
+                </h2>
+              </div>
+              <p className="max-w-[40ch] text-ui text-ink-muted">
+                Coba pindah tab Tanya, Ringkasan, atau Kuis—lalu klik angka sitasi untuk membuka halaman sumbernya.
+              </p>
             </div>
-            <div className="grid md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)_300px]">
-              <div className="hidden border-r border-rule p-4 md:block">
-                <p className="font-mono text-meta text-ink-muted">Materi · 3</p>
-                <ul className="mt-2 border-t border-rule">
+            <LandingDemo />
+          </div>
+        </section>
+
+        {/* Bagian 3: Pipeline RAG Interaktif dengan animasi aliran */}
+        <section className="mx-auto max-w-[1180px] px-4 py-16 sm:px-8 sm:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-[58ch]">
+              <p className="font-mono text-meta font-medium text-accent">Alur mesin RAG</p>
+              <h2 className="mt-1.5 font-sans text-h2 font-semibold tracking-tight text-ink">
+                Dari file PDF mentah jadi jawaban yang bisa dicek langsung.
+              </h2>
+            </div>
+            <p className="max-w-[40ch] text-ui text-ink-muted">
+              Pilih tiap tahap untuk melihat bagaimana materimu diproses tanpa mengarang kutipan.
+            </p>
+          </div>
+
+          <div className="mt-8">
+            <RagPipelineVisual />
+          </div>
+        </section>
+
+        {/* Bagian 4: Prinsip anti-halusinasi */}
+        <section className="border-t border-rule bg-surface">
+          <div className="mx-auto max-w-[1180px] px-4 py-16 sm:px-8 sm:py-24">
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center">
+              <div>
+                <span className="inline-flex items-center gap-1.5 font-mono text-meta font-medium text-accent">
+                  <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden />
+                  Tanpa mengarang
+                </span>
+                <h2 className="mt-3 font-sans text-h2 font-semibold tracking-tight text-ink">
+                  Kalau tidak ada di materi, ia bilang tidak ada.
+                </h2>
+                <p className="mt-3 text-body text-ink-muted">
+                  StudyMate memisahkan tegas antara jawaban yang bersumber dari slide dosenmu dan jawaban pengetahuan
+                  umum.
+                </p>
+                <ul className="mt-6 space-y-2.5 text-ui text-ink">
                   {[
-                    ["Bab3-Graf.pdf", "42 hlm."],
-                    ["Bab4-Pohon.pdf", "38 hlm."],
-                    ["Latihan-UTS.pdf", "6 hlm."],
-                  ].map(([t, p]) => (
-                    <li key={t} className="border-b border-rule py-2">
-                      <p className="truncate text-ui text-ink">{t}</p>
-                      <p className="font-mono text-meta text-ink-muted">{p}</p>
+                    "Setiap sitasi membuka PDF tepat di halaman dan kalimatnya",
+                    "Data privat per akun — tidak pernah tercampur antar mahasiswa",
+                    "Kuis pilihan ganda & isian singkat otomatis dari PDF",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={1.75} aria-hidden />
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="bg-paper p-4 sm:p-6">
-                <p className="ml-auto w-fit max-w-[85%] rounded-md bg-surface px-3 py-2 text-ui text-ink">
-                  Kapan graf punya sirkuit Euler, dan bedanya dengan lintasan Euler?
-                </p>
-                <p className="mt-6 font-mono text-meta text-ink-muted">Dari 2 kutipan · 1 dokumen</p>
-                <div className="mt-2 border-l-2 border-rule pl-4 text-body text-ink">
-                  <p>
-                    Graf terhubung punya <strong className="font-semibold">sirkuit Euler</strong> jika setiap simpulnya
-                    berderajat genap
-                    <CitationMark citation={c1} />. Kalau tepat dua simpul berderajat ganjil, yang ada hanya{" "}
-                    <strong className="font-semibold">lintasan Euler</strong>
-                    <CitationMark citation={c2} />.
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-md border border-accent/30 bg-paper p-5 transition-colors hover:border-accent">
+                  <span className="inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-meta font-medium text-accent">
+                    Dari materi · hlm. 22
+                  </span>
+                  <p className="mt-3 text-ui font-medium text-ink">
+                    Sirkuit Euler hanya ada jika setiap simpul berderajat genap.
                   </p>
-                  <SourceList citations={[c1, c2]} />
-                </div>
-                <p className="mt-3 font-mono text-meta text-ink-muted">Arahkan kursor ke angka sitasi.</p>
-              </div>
-
-              <div className="hidden border-l border-rule bg-paper p-4 lg:block" aria-hidden>
-                <p className="font-mono text-meta text-ink-muted">Bab3-Graf.pdf · hlm. 22 / 42</p>
-                <div className="mt-3 rounded-sm bg-surface p-4 shadow-float">
-                  <p className="text-[11px] font-semibold leading-4 text-ink">6. Sirkuit Euler</p>
-                  <PageLines count={3} />
-                  <p className="mt-2 text-[11px] leading-4 text-ink">
-                    <mark className="bg-highlight text-ink">
-                      Graf terhubung memiliki sirkuit Euler jika dan hanya jika setiap simpulnya berderajat genap.
+                  <p className="mt-3 rounded-sm border border-rule bg-surface p-3 text-small italic text-ink">
+                    <mark className="rounded-sm bg-highlight px-0.5 text-[#0f172a]">
+                      &ldquo;Graf terhubung memiliki sirkuit Euler jika dan hanya jika setiap simpulnya berderajat
+                      genap.&rdquo;
                     </mark>
                   </p>
-                  <PageLines count={7} />
+                </div>
+
+                <div className="rounded-md border border-rule bg-paper p-5 transition-colors hover:border-ink-muted">
+                  <span className="inline-flex rounded-full border border-rule bg-surface px-2.5 py-0.5 font-mono text-meta text-ink-muted">
+                    Tidak ada di materi
+                  </span>
+                  <p className="mt-3 text-ui text-ink">
+                    Aku tidak menemukan pembahasan graf berarah di materi kamu.
+                  </p>
+                  <span className="mt-4 inline-flex h-8 items-center rounded-sm border border-rule bg-surface px-3 text-small font-medium text-ink">
+                    Jawab dari pengetahuan umum
+                  </span>
+                  <p className="mt-3 font-mono text-meta text-ink-muted">
+                    Selalu diberi label &ldquo;Di luar materi&rdquo;.
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <Feature
-          n="01"
-          title="Setiap jawaban bisa dicek."
-          body="Nomor sitasi membuka PDF tepat di halamannya, dengan kalimat sumbernya disorot. Kutipan diambil dari teks materi, bukan dikarang model."
-        >
-          <div className="rounded-md border border-rule bg-surface p-5">
-            <p className="font-mono text-meta text-ink-muted">Bab3-Graf.pdf · hlm. 23</p>
-            <p className="mt-2 font-display text-body italic text-ink">
-              <mark className="bg-highlight text-ink">&ldquo;{c2.quote}&rdquo;</mark>
-            </p>
-            <div className="mt-5 border-t border-rule pt-4">
-              <p className="font-mono text-meta text-ink-muted">Kalau tidak ada di materi</p>
-              <p className="mt-1 text-ui text-ink">Aku tidak menemukan ini di materi kamu.</p>
-              <span className="mt-3 inline-flex h-7 items-center rounded-sm border border-rule px-2.5 text-small font-medium text-ink">
-                Jawab dari pengetahuan umum
-              </span>
+        {/* Penutup bersih tanpa banner biru generik */}
+        <section className="border-t border-rule">
+          <div className="mx-auto flex max-w-[1180px] flex-wrap items-end justify-between gap-6 px-4 py-16 sm:px-8 sm:py-20">
+            <div className="max-w-[52ch]">
+              <p className="font-mono text-meta font-medium text-accent">Siap dipakai untuk UTS & UAS</p>
+              <h2 className="mt-2 font-sans text-h2 font-semibold tracking-tight text-ink">
+                Mulai dari satu mata kuliah yang paling bikin pusing.
+              </h2>
             </div>
+            <Link
+              href="/register"
+              className="inline-flex h-11 items-center gap-2 rounded-sm bg-accent px-5 text-ui font-medium text-on-accent transition-colors hover:bg-accent-hover"
+            >
+              Buat akun gratis <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
+            </Link>
           </div>
-        </Feature>
-
-        <Feature
-          n="02"
-          title="Ringkasan dengan nomor halaman."
-          body="Satu klik untuk ringkasan per dokumen: definisi, syarat, dan istilah yang sering tertukar. Setiap poin menunjuk halaman asalnya."
-          flip
-        >
-          <div className="rounded-md border border-rule bg-surface p-5 text-ui text-ink">
-            <p className="font-semibold">Pohon</p>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5">
-              <li>
-                Graf terhubung tanpa sirkuit <PageRef n={9} />
-              </li>
-              <li>
-                Pohon dengan n simpul selalu punya n − 1 sisi <PageRef n={9} />
-              </li>
-              <li>
-                Kruskal memilih sisi termurah yang tidak membentuk sirkuit <PageRef n={11} />
-              </li>
-            </ul>
-          </div>
-        </Feature>
-
-        <Feature
-          n="03"
-          title="Kuis dari materimu sendiri."
-          body="Pilihan ganda atau isian singkat, tingkat kesulitan bisa dipilih. Pembahasan setiap soal menyertakan sitasi, jadi kamu tahu harus membaca ulang halaman mana."
-        >
-          <div className="rounded-md border border-rule bg-surface p-5">
-            <div className="flex items-baseline justify-between">
-              <p className="font-mono text-meta text-ink-muted">Soal 4 / 10</p>
-              <p className="font-mono text-meta text-accent">Benar</p>
-            </div>
-            <p className="mt-2 font-display text-h3 text-ink">Pohon dengan 12 simpul memiliki berapa sisi?</p>
-            <div className="mt-4 flex flex-col gap-1.5">
-              {["10", "11", "12", "13"].map((o, i) => (
-                <div
-                  key={o}
-                  className={
-                    i === 1
-                      ? "flex items-center gap-3 rounded-sm border border-accent bg-accent-soft px-3 py-2 text-ui text-ink"
-                      : "flex items-center gap-3 rounded-sm border border-rule px-3 py-2 text-ui text-ink"
-                  }
-                >
-                  <span className="font-mono text-meta text-ink-muted">{"ABCD"[i]}</span>
-                  {o}
-                </div>
-              ))}
-            </div>
-          </div>
-        </Feature>
-
-        <section className="mx-auto max-w-[1120px] border-t border-rule px-4 py-20 sm:px-8">
-          <h2 className="max-w-[24ch] font-display text-h2 text-ink">Mulai dari satu mata kuliah yang paling bikin pusing.</h2>
-          <Link
-            href="/register"
-            className="mt-6 inline-flex h-10 items-center rounded-sm bg-accent px-4 text-ui font-medium text-on-accent hover:bg-accent-hover"
-          >
-            Buat akun gratis
-          </Link>
         </section>
       </main>
 
-      <footer className="border-t border-rule">
-        <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 py-8 sm:px-8">
-          <p className="font-mono text-meta text-ink-muted">StudyMate · proyek portfolio</p>
+      <footer className="border-t border-rule bg-surface">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-8 sm:px-8">
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="size-5" />
+            <p className="font-mono text-meta text-ink-muted">StudyMate · ruang belajar mahasiswa</p>
+          </div>
           <ThemeToggle className="sm:hidden" />
         </div>
       </footer>
-    </div>
-  );
-}
-
-function Feature({ n, title, body, children, flip }: { n: string; title: string; body: string; children: ReactNode; flip?: boolean }) {
-  return (
-    <section className="mx-auto max-w-[1120px] px-4 py-16 sm:px-8 sm:py-24">
-      <div className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
-        <div className={flip ? "md:order-2" : undefined}>
-          <p className="font-mono text-meta text-ink-muted">{n}</p>
-          <h2 className="mt-2 font-display text-h2 text-ink">{title}</h2>
-          <p className="mt-3 max-w-[46ch] text-body text-ink-muted">{body}</p>
-        </div>
-        <div className={flip ? "md:order-1" : undefined}>{children}</div>
-      </div>
-    </section>
-  );
-}
-
-function PageRef({ n }: { n: number }) {
-  return <span className="font-mono text-meta text-accent">hlm. {n}</span>;
-}
-
-function PageLines({ count }: { count: number }) {
-  return (
-    <div className="mt-2 flex flex-col gap-1.5">
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} className="block h-1.5 rounded-full bg-rule" style={{ width: `${70 + ((i * 37) % 30)}%` }} />
-      ))}
     </div>
   );
 }
