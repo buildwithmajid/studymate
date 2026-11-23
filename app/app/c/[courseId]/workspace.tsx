@@ -1,15 +1,18 @@
 "use client";
 
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Layers, Plus, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { UPLOAD_EVENT } from "@/components/command-palette";
 import type { CourseColor } from "@/app/app/course-list";
 import { CourseSwatch } from "@/components/ui/misc";
+import { useToast } from "@/components/ui/toast";
 import type { ViewerTarget } from "@/components/workspace/pdf-viewer";
 import type { StoredCitation } from "@/lib/db/schema";
 import { cn } from "@/lib/cn";
+import { deleteChat, deleteQuiz } from "./actions";
 import { ChatPanel, type ChatMessage } from "./chat-panel";
 import { CreateQuizDialog } from "./create-quiz-dialog";
 import { SummaryPanel } from "./summary-panel";
@@ -29,6 +32,7 @@ export function Workspace({
   documents,
   chats,
   quizzes,
+  flashcardStats,
   activeChatId,
   messages,
   llmEnabled,
@@ -37,10 +41,14 @@ export function Workspace({
   documents: DocItem[];
   chats: ChatSummary[];
   quizzes: QuizSummary[];
+  flashcardStats: { total: number; due: number };
   activeChatId: string | null;
   messages: ChatMessage[];
   llmEnabled: boolean;
 }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [, startTransition] = useTransition();
   const uploads = useUploads(course.id);
   const { openPicker } = uploads;
   // "Unggah materi" dari command palette.
@@ -74,11 +82,39 @@ export function Workspace({
     });
 
   const openCitation = useCallback(
-    (c: StoredCitation) =>
-      setViewer({ documentId: c.documentId, title: c.documentTitle, page: c.page, quote: c.quote, nonce: Date.now() }),
-    [],
+    (c: StoredCitation) => {
+      if (!c.documentTitle.toLowerCase().endsWith(".pdf")) {
+        toast({ title: `${c.documentTitle} · hlm. ${c.page}`, description: c.quote });
+        return;
+      }
+      setViewer({ documentId: c.documentId, title: c.documentTitle, page: c.page, quote: c.quote, nonce: Date.now() });
+    },
+    [toast],
   );
-  const openDocument = (d: DocItem) => setViewer({ documentId: d.id, title: d.title, page: 1, nonce: Date.now() });
+  const openDocument = (d: DocItem) => {
+    if (!d.title.toLowerCase().endsWith(".pdf")) {
+      setSummaryDocId(d.id);
+      return;
+    }
+    setViewer({ documentId: d.id, title: d.title, page: 1, nonce: Date.now() });
+  };
+
+  function handleDeleteChat(id: string, title: string) {
+    startTransition(async () => {
+      const res = await deleteChat(id);
+      if (!res.ok) return void toast({ tone: "danger", title: res.error });
+      toast({ title: `Percakapan "${title}" dihapus` });
+      if (id === activeChatId) router.replace(`/app/c/${course.id}`, { scroll: false });
+    });
+  }
+
+  function handleDeleteQuiz(id: string, title: string) {
+    startTransition(async () => {
+      const res = await deleteQuiz(id);
+      if (!res.ok) return void toast({ tone: "danger", title: res.error });
+      toast({ title: `Kuis "${title}" dihapus` });
+    });
+  }
 
   const empty = documents.length === 0 && uploads.uploads.length === 0;
   const summaryDoc = ready.find((d) => d.id === summaryDocId) ?? null;
@@ -138,17 +174,26 @@ export function Workspace({
               </div>
               <ul className="mt-2 flex flex-col gap-0.5">
                 {chats.map((c) => (
-                  <li key={c.id}>
+                  <li key={c.id} className="group flex items-center gap-1">
                     <Link
                       href={`/app/c/${course.id}?chat=${c.id}`}
                       scroll={false}
                       onClick={() => setMobileTab("tanya")}
                       aria-current={c.id === activeChatId ? "page" : undefined}
-                      className="flex flex-col rounded-sm px-2 py-1.5 transition-colors hover:bg-paper aria-[current=page]:bg-accent-soft aria-[current=page]:text-ink"
+                      className="flex min-w-0 flex-1 flex-col rounded-sm px-2 py-1.5 transition-colors hover:bg-paper aria-[current=page]:bg-accent-soft aria-[current=page]:text-ink"
                     >
                       <span className="truncate text-ui text-ink">{c.title}</span>
                       <span className="font-mono text-meta text-ink-muted">{c.updatedLabel}</span>
                     </Link>
+                    <button
+                      type="button"
+                      aria-label={`Hapus percakapan ${c.title}`}
+                      title="Hapus percakapan"
+                      onClick={() => handleDeleteChat(c.id, c.title)}
+                      className="grid size-6 shrink-0 place-items-center rounded-sm text-ink-muted opacity-100 transition-opacity hover:bg-danger-soft hover:text-danger sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                    >
+                      <Trash2 className="size-3.5" strokeWidth={1.5} />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -170,20 +215,48 @@ export function Workspace({
               </div>
               <ul className="mt-2 flex flex-col gap-0.5">
                 {quizzes.map((q) => (
-                  <li key={q.id}>
+                  <li key={q.id} className="group flex items-center gap-1">
                     <Link
                       href={`/app/c/${course.id}/quiz/${q.id}`}
-                      className="flex flex-col rounded-sm px-2 py-1.5 transition-colors hover:bg-paper"
+                      className="flex min-w-0 flex-1 flex-col rounded-sm px-2 py-1.5 transition-colors hover:bg-paper"
                     >
                       <span className="truncate text-ui text-ink">{q.title}</span>
                       <span className="font-mono text-meta text-ink-muted">{q.bestLabel}</span>
                     </Link>
+                    <button
+                      type="button"
+                      aria-label={`Hapus kuis ${q.title}`}
+                      title="Hapus kuis"
+                      onClick={() => handleDeleteQuiz(q.id, q.title)}
+                      className="grid size-6 shrink-0 place-items-center rounded-sm text-ink-muted opacity-100 transition-opacity hover:bg-danger-soft hover:text-danger sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                    >
+                      <Trash2 className="size-3.5" strokeWidth={1.5} />
+                    </button>
                   </li>
                 ))}
               </ul>
               {quizzes.length === 0 && <p className="mt-2 text-small text-ink-muted">Belum ada kuis.</p>}
             </section>
           )}
+
+          <section aria-label="Flashcard" className="border-t border-rule pt-5">
+            <Link
+              href={`/app/c/${course.id}/flashcards`}
+              className="flex items-center justify-between gap-2 rounded-sm border border-rule bg-paper/70 px-3 py-2.5 transition-colors hover:border-accent/50 hover:bg-accent-soft/40"
+            >
+              <span className="flex items-center gap-2 text-ui font-medium text-ink">
+                <Layers className="size-4 text-accent" strokeWidth={1.5} aria-hidden />
+                Flashcard
+              </span>
+              <span className="font-mono text-meta text-ink-muted">
+                {flashcardStats.due > 0
+                  ? `${flashcardStats.due} ulang`
+                  : flashcardStats.total > 0
+                    ? `${flashcardStats.total} kartu`
+                    : "Buka"}
+              </span>
+            </Link>
+          </section>
         </div>
       </aside>
 

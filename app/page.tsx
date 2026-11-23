@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Hero3DVisual } from "@/components/hero-3d-visual";
 import { LandingDemo } from "@/components/landing-demo";
 import { RagPipelineVisual } from "@/components/rag-pipeline-visual";
+import { Reveal, ScrollProgress } from "@/components/scroll-effects";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
@@ -38,6 +39,7 @@ export default function Landing() {
             </Link>
           </nav>
         </div>
+        <ScrollProgress />
       </header>
 
       <main>
@@ -50,7 +52,10 @@ export default function Landing() {
                   Ruang belajar mahasiswa · PDF ke jawaban bersitasi
                 </p>
                 <h1 className="mt-4 font-sans text-[2.25rem] font-semibold leading-[1.12] tracking-tight text-ink sm:text-[2.85rem]">
-                  Tanya ke slide dosenmu. Dapat jawaban plus nomor halamannya.
+                  Tanya ke slide dosenmu. Dapat jawaban plus{" "}
+                  <span className="font-serif font-normal italic text-accent underline decoration-highlight decoration-4 underline-offset-4">
+                    nomor halamannya.
+                  </span>
                 </h1>
                 <p className="mt-4 max-w-[52ch] text-body text-ink-muted">
                   Unggah PDF kuliah per mata kuliah. StudyMate menjawab hanya dari materimu, menyorot kutipan asli di
@@ -79,12 +84,13 @@ export default function Landing() {
 
         {/* Bagian 2: Demo Workspace Interaktif (tegak & tajam agar enak diklik) */}
         <section className="border-b border-rule bg-surface">
-          <div className="mx-auto max-w-[1180px] px-4 py-16 sm:px-8 sm:py-20">
+          <Reveal className="mx-auto max-w-[1180px] px-4 py-16 sm:px-8 sm:py-20">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="font-mono text-meta font-medium text-accent">Tampilan workspace</p>
                 <h2 className="mt-1.5 font-sans text-h2 font-semibold tracking-tight text-ink">
-                  Jawaban, sitasi, dan PDF bekerja di satu layar.
+                  Jawaban, sitasi, dan PDF bekerja di{" "}
+                  <span className="font-serif font-normal italic text-accent">satu layar.</span>
                 </h2>
               </div>
               <p className="max-w-[40ch] text-ui text-ink-muted">
@@ -92,31 +98,34 @@ export default function Landing() {
               </p>
             </div>
             <LandingDemo />
-          </div>
+          </Reveal>
         </section>
 
         {/* Bagian 3: Pipeline RAG Interaktif dengan animasi aliran */}
         <section className="mx-auto max-w-[1180px] px-4 py-16 sm:px-8 sm:py-24">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-[58ch]">
-              <p className="font-mono text-meta font-medium text-accent">Alur mesin RAG</p>
-              <h2 className="mt-1.5 font-sans text-h2 font-semibold tracking-tight text-ink">
-                Dari file PDF mentah jadi jawaban yang bisa dicek langsung.
-              </h2>
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-[58ch]">
+                <p className="font-mono text-meta font-medium text-accent">Alur mesin RAG</p>
+                <h2 className="mt-1.5 font-sans text-h2 font-semibold tracking-tight text-ink">
+                  Dari file PDF mentah jadi jawaban yang bisa{" "}
+                  <span className="font-serif font-normal italic text-accent">dicek langsung.</span>
+                </h2>
+              </div>
+              <p className="max-w-[40ch] text-ui text-ink-muted">
+                Pilih tiap tahap untuk melihat bagaimana materimu diproses tanpa mengarang kutipan.
+              </p>
             </div>
-            <p className="max-w-[40ch] text-ui text-ink-muted">
-              Pilih tiap tahap untuk melihat bagaimana materimu diproses tanpa mengarang kutipan.
-            </p>
-          </div>
 
-          <div className="mt-8">
-            <RagPipelineVisual />
-          </div>
+            <div className="mt-8">
+              <RagPipelineVisual />
+            </div>
+          </Reveal>
         </section>
 
         {/* Bagian 4: Prinsip anti-halusinasi */}
         <section className="border-t border-rule bg-surface">
-          <div className="mx-auto max-w-[1180px] px-4 py-16 sm:px-8 sm:py-24">
+          <Reveal className="mx-auto max-w-[1180px] px-4 py-16 sm:px-8 sm:py-24">
             <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center">
               <div>
                 <span className="inline-flex items-center gap-1.5 font-mono text-meta font-medium text-accent">
@@ -176,7 +185,7 @@ export default function Landing() {
                 </div>
               </div>
             </div>
-          </div>
+          </Reveal>
         </section>
 
         {/* Penutup bersih tanpa banner biru generik */}
@@ -199,12 +208,20 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-rule bg-surface">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-8 sm:px-8">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-8">
           <div className="flex items-center gap-2.5">
             <BrandMark className="size-5" />
             <p className="font-mono text-meta text-ink-muted">StudyMate · ruang belajar mahasiswa</p>
           </div>
-          <ThemeToggle className="sm:hidden" />
+          <div className="flex items-center gap-4 text-small text-ink-muted">
+            <Link href="/privacy" className="hover:text-ink">
+              Privasi
+            </Link>
+            <Link href="/terms" className="hover:text-ink">
+              Ketentuan
+            </Link>
+            <ThemeToggle className="sm:hidden" />
+          </div>
         </div>
       </footer>
     </div>

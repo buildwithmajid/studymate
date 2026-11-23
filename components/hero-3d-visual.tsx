@@ -60,14 +60,25 @@ export function Hero3DVisual() {
           transform: `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
         }}
       >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f8fafc]">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface">
           <Image
             src="/hero-3d-study.jpg"
             alt="Ilustrasi 3D slide kuliah PDF dengan sorotan sitasi dan kuis StudyMate"
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 560px"
-            className="object-cover transition-transform duration-300 ease-out dark:brightness-95"
+            className="theme-img-light object-cover transition-transform duration-300 ease-out"
+            style={{
+              transform: `scale(1.03) translate3d(${(-tilt.ry * 0.5).toFixed(1)}px, ${(tilt.rx * 0.5).toFixed(1)}px, 0)`,
+            }}
+          />
+          <Image
+            src="/hero-3d-study-dark.jpg"
+            alt="Ilustrasi 3D slide kuliah PDF dengan sorotan sitasi dan kuis StudyMate"
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 560px"
+            className="theme-img-dark object-cover transition-transform duration-300 ease-out"
             style={{
               transform: `scale(1.03) translate3d(${(-tilt.ry * 0.5).toFixed(1)}px, ${(tilt.rx * 0.5).toFixed(1)}px, 0)`,
             }}

@@ -125,7 +125,7 @@ export function useUploads(courseId: string) {
     <input
       ref={inputRef}
       type="file"
-      accept="application/pdf,.pdf"
+      accept="application/pdf,.pdf,.pptx,.docx,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       multiple
       className="sr-only"
       tabIndex={-1}
@@ -327,15 +327,17 @@ export function UploadDropzone({ courseName, onPick }: { courseName: string; onP
       <div>
         <span className="block font-display text-h2 text-ink">Unggah slide atau modul {courseName}</span>
         <span className="mt-2 block max-w-[52ch] text-body text-ink-muted">
-          Tarik file PDF ke halaman ini, atau klik di sini untuk memilih dari komputer. Bisa unggah beberapa file
-          sekaligus.
+          Tarik file PDF, PPTX, atau DOCX ke halaman ini, atau klik di sini untuk memilih dari komputer. Bisa unggah
+          beberapa file sekaligus.
         </span>
       </div>
       <span className="inline-flex items-center gap-3">
         <span className="inline-flex h-9 items-center rounded-sm bg-accent px-3.5 text-ui font-medium text-on-accent group-hover:bg-accent-hover">
-          Pilih file PDF
+          Pilih file materi
         </span>
-        <span className="font-mono text-meta text-ink-muted">PDF · maks. {formatBytes(MAX_UPLOAD_BYTES)} per file</span>
+        <span className="font-mono text-meta text-ink-muted">
+          PDF · PPTX · DOCX · maks. {formatBytes(MAX_UPLOAD_BYTES)} per file
+        </span>
       </span>
     </button>
   );

@@ -6,6 +6,8 @@
  * Error yang bisa dijelaskan ke user dilempar sebagai IngestError (pesan Bahasa Indonesia).
  */
 
+import { ocrPdfPages } from "./ocr";
+
 export type PageText = { page: number; text: string };
 
 export class IngestError extends Error {
@@ -55,12 +57,39 @@ export async function extractPdf(data: Uint8Array): Promise<PageText[]> {
     }
 
     const cleaned = removeRepeatedEdges(rawPages);
-    const pages = cleaned.map((lines, i) => ({ page: i + 1, text: joinLines(lines) }));
+    let pages = cleaned.map((lines, i) => ({ page: i + 1, text: joinLines(lines) }));
 
-    const totalChars = pages.reduce((n, p) => n + p.text.replace(/\s/g, "").length, 0);
+    const countChars = (list: PageText[]) => list.reduce((n, p) => n + p.text.replace(/\s/g, "").length, 0);
+    let totalChars = countChars(pages);
+
+    // Jika sebagian besar halaman berupa gambar/scan, jalankan OCR lokal pada halaman yang minim teks.
+    if (pages.length > 0 && totalChars / pages.length < MIN_CHARS_PER_PAGE) {
+      const sparsePages = pages
+        .filter((p) => p.text.replace(/\s/g, "").length < MIN_CHARS_PER_PAGE)
+        .map((p) => p.page);
+      try {
+        const ocrTexts = await ocrPdfPages(doc, sparsePages);
+        if (ocrTexts.size > 0) {
+          pages = pages.map((p) => {
+            const recognized = ocrTexts.get(p.page);
+            if (!recognized) return p;
+            // Gabungkan jika teks asli hanya sedikit (mis. judul halaman) dan belum ada di hasil OCR.
+            const combined =
+              p.text.length > 3 && !recognized.toLowerCase().includes(p.text.toLowerCase())
+                ? `${p.text}\n${recognized}`
+                : recognized;
+            return { page: p.page, text: combined };
+          });
+          totalChars = countChars(pages);
+        }
+      } catch (ocrErr) {
+        console.error(JSON.stringify({ scope: "ocr", msg: "fallback_error", error: String(ocrErr) }));
+      }
+    }
+
     if (pages.length === 0 || totalChars / pages.length < MIN_CHARS_PER_PAGE) {
       throw new IngestError(
-        "Hampir tidak ada teks yang bisa dibaca. Kemungkinan PDF ini hasil scan, dan fitur OCR belum tersedia.",
+        "Hampir tidak ada teks yang bisa dibaca, termasuk setelah OCR. Kemungkinan PDF ini hasil scan yang terlalu buram atau kosong.",
       );
     }
     return pages;

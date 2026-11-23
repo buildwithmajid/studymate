@@ -1,9 +1,19 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { CHAT_MODEL, SYSTEM_SUMMARY, SYSTEM_SUMMARY_MERGE, llm, llmEnabled } from "@/lib/ai/llm";
 import { getSessionUser, isUuid, ownedDocument } from "@/lib/dal";
 import { db, schema } from "@/lib/db";
 import { PageMarkerStream, formatPages, groupPages } from "@/lib/rag/pages";
+
+const rangeSchema = z
+  .object({
+    pageFrom: z.number().int().min(1).optional(),
+    pageTo: z.number().int().min(1).optional(),
+  })
+  .refine((v) => v.pageFrom === undefined || v.pageTo === undefined || v.pageFrom <= v.pageTo, {
+    message: "Halaman awal tidak boleh lebih besar dari halaman akhir.",
+  });
 
 /**
  * POST /api/documents/[id]/summary — buat (atau buat ulang) ringkasan dokumen, streaming NDJSON.
@@ -31,14 +41,31 @@ export async function POST(request: Request, ctx: RouteContext<"/api/documents/[
     return NextResponse.json({ error: "Ringkasan belum aktif: isi OPENROUTER_API_KEY di .env.local." }, { status: 503 });
   }
 
+  // Body opsional: { pageFrom, pageTo } untuk meringkas rentang halaman tertentu saja.
+  const rawBody = await request.json().catch(() => ({}));
+  const parsed = rangeSchema.safeParse(rawBody && typeof rawBody === "object" ? rawBody : {});
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Rentang halaman tidak valid." }, { status: 400 });
+  }
+  const { pageFrom, pageTo } = parsed.data;
+  const isPartial = pageFrom !== undefined || pageTo !== undefined;
+
+  const filters = [eq(schema.documentPages.documentId, doc.id)];
+  if (pageFrom !== undefined) filters.push(gte(schema.documentPages.page, pageFrom));
+  if (pageTo !== undefined) filters.push(lte(schema.documentPages.page, pageTo));
+
   const pages = await db
     .select({ page: schema.documentPages.page, text: schema.documentPages.text })
     .from(schema.documentPages)
-    .where(eq(schema.documentPages.documentId, doc.id))
+    .where(and(...filters))
     .orderBy(asc(schema.documentPages.page));
   if (pages.length === 0) {
     return NextResponse.json(
-      { error: "Teks per halaman belum tersedia untuk dokumen ini. Unggah ulang dokumennya." },
+      {
+        error: isPartial
+          ? "Tidak ada teks di rentang halaman yang dipilih."
+          : "Teks per halaman belum tersedia untuk dokumen ini. Unggah ulang dokumennya.",
+      },
       { status: 409 },
     );
   }
@@ -51,8 +78,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/documents/[
       const started = Date.now();
       try {
         const total = pages.reduce((n, p) => n + p.text.length, 0);
+        const rangeLabel = isPartial ? ` (halaman ${pages[0]!.page}–${pages.at(-1)!.page})` : "";
         let system = SYSTEM_SUMMARY;
-        let userContent = `Judul dokumen: ${doc.title}\n\n${formatPages(pages)}`;
+        let userContent = `Judul dokumen: ${doc.title}${rangeLabel}\n\n${formatPages(pages)}`;
 
         if (total > SINGLE_PASS_CHARS) {
           // Dokumen sangat panjang: ringkas per bagian (tanpa streaming), lalu gabungkan.
@@ -89,14 +117,19 @@ export async function POST(request: Request, ctx: RouteContext<"/api/documents/[
           send({ t: "text", text: rest });
         }
 
-        await db
-          .insert(schema.summaries)
-          .values({ documentId: doc.id, userId: user.id, content: content.trim(), model: CHAT_MODEL })
-          .onConflictDoUpdate({
-            target: schema.summaries.documentId,
-            set: { content: content.trim(), model: CHAT_MODEL, createdAt: new Date() },
-          });
-        console.log(JSON.stringify({ scope: "summary", msg: "done", documentId: doc.id, pages: pages.length, ms: Date.now() - started }));
+        // Hanya simpan ke cache ringkasan dokumen jika meringkas seluruh dokumen.
+        if (!isPartial) {
+          await db
+            .insert(schema.summaries)
+            .values({ documentId: doc.id, userId: user.id, content: content.trim(), model: CHAT_MODEL })
+            .onConflictDoUpdate({
+              target: schema.summaries.documentId,
+              set: { content: content.trim(), model: CHAT_MODEL, createdAt: new Date() },
+            });
+        }
+        console.log(
+          JSON.stringify({ scope: "summary", msg: "done", documentId: doc.id, pages: pages.length, partial: isPartial, ms: Date.now() - started }),
+        );
         send({ t: "done" });
       } catch (err) {
         if (!signal.aborted) {

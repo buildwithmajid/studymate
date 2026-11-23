@@ -181,6 +181,17 @@ export async function getQuiz(courseId: string, quizId: string) {
   return { quiz, questions };
 }
 
+/** Semua flashcard milik user di mata kuliah ini, urut yang jatuh tempo paling awal dulu. */
+export async function listFlashcards(courseId: string) {
+  const user = await requireUser();
+  if (!isUuid(courseId)) return [];
+  return db
+    .select()
+    .from(schema.flashcards)
+    .where(and(eq(schema.flashcards.courseId, courseId), eq(schema.flashcards.userId, user.id)))
+    .orderBy(schema.flashcards.nextReviewAt, desc(schema.flashcards.createdAt));
+}
+
 export const ownedDocument = (documentId: string, userId: string) =>
   and(eq(schema.documents.id, documentId), eq(schema.documents.userId, userId));
 

@@ -83,6 +83,22 @@
   }
 }
 
+@keyframes highlight-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes page-flip-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 .enter-up {
   animation: enter-up 420ms var(--ease-out) both;
 }
@@ -94,6 +110,42 @@
 .animate-pulse-flow {
   stroke-dasharray: 6 6;
   animation: pulse-flow 1.4s linear infinite;
+}
+
+/* Sapuan stabilo dari kiri ke kanan saat kutipan sitasi dibuka */
+.highlight-sweep {
+  background-color: transparent;
+  background-image: linear-gradient(var(--highlight), var(--highlight));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 100% 100%;
+  animation: highlight-sweep 420ms var(--ease-out) both;
+}
+
+.page-flip-in {
+  animation: page-flip-in 260ms var(--ease-out) both;
+}
+
+/* Auto-switch gambar Light vs Dark sinkron 100% dengan tokens.css */
+.theme-img-dark {
+  display: none;
+}
+.theme-img-light {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-img-dark {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .theme-img-light {
+    display: none;
+  }
+}
+:root[data-theme="dark"] .theme-img-dark {
+  display: block;
+}
+:root[data-theme="dark"] .theme-img-light {
+  display: none;
 }
 
 /* Sorotan kutipan di viewer PDF (text layer pdf.js). */

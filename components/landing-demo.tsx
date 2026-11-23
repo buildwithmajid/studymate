@@ -260,7 +260,7 @@ export function LandingDemo() {
           )}
         </div>
 
-        {/* Panel kanan: preview PDF interaktif */}
+        {/* Panel kanan: preview PDF interaktif dengan sapuan stabilo */}
         <div className="hidden border-l border-rule bg-paper/70 p-4 lg:flex lg:flex-col">
           <div className="flex items-center justify-between font-mono text-meta text-ink-muted">
             <span className="truncate">{docName}</span>
@@ -268,11 +268,14 @@ export function LandingDemo() {
               hlm. {activePage} / {totalPages}
             </span>
           </div>
-          <div className="mt-3 flex-1 rounded-sm border border-rule bg-surface p-4 shadow-float">
+          <div
+            key={activePage}
+            className="page-flip-in mt-3 flex-1 rounded-sm border border-rule bg-surface p-4 shadow-float"
+          >
             <p className="text-small font-semibold text-ink">{page.heading}</p>
             <PageLines count={page.before} />
             <p className="mt-2.5 text-small leading-relaxed text-ink">
-              <mark className="rounded-sm bg-highlight px-0.5 text-ink">{page.highlight}</mark>
+              <mark className="highlight-sweep rounded-sm px-0.5 text-[#0f172a] dark:text-ink">{page.highlight}</mark>
             </p>
             <PageLines count={page.after} />
           </div>

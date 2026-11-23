@@ -5,6 +5,7 @@ import { storage } from "@/lib/storage";
 import { chunkPages } from "./chunk";
 import { getEmbedder } from "./embed";
 import { IngestError, extractPdf } from "./extract";
+import { extractDocx, extractPptx } from "./office";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ scope: "ingest", msg, ...extra }));
@@ -28,7 +29,11 @@ export async function processDocument(documentId: string) {
 
   try {
     const data = await storage.get(doc.fileKey);
-    const pages = await extractPdf(data);
+    const pages = doc.fileKey.endsWith(".pptx")
+      ? await extractPptx(data)
+      : doc.fileKey.endsWith(".docx")
+        ? await extractDocx(data)
+        : await extractPdf(data);
     const chunks = chunkPages(pages);
     if (chunks.length === 0) throw new IngestError("Tidak ada teks yang bisa dibaca di PDF ini.");
 

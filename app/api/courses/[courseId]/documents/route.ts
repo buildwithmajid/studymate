@@ -4,7 +4,7 @@ import { findOwnedCourse, getSessionUser } from "@/lib/dal";
 import { db, schema } from "@/lib/db";
 import { enqueueDocument } from "@/lib/rag/queue";
 import { storage } from "@/lib/storage";
-import { MAX_DOCUMENTS_PER_COURSE, checkUploadFile } from "@/lib/upload-rules";
+import { MAX_DOCUMENTS_PER_COURSE, MIME_BY_KIND, checkUploadFile, detectUploadKind } from "@/lib/upload-rules";
 
 const error = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 
@@ -29,11 +29,19 @@ export async function POST(request: Request, ctx: RouteContext<"/api/courses/[co
 
   const rule = checkUploadFile(file);
   if (rule) return error(rule, 400);
+  const kind = detectUploadKind(file.name)!;
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  // Cek isi, bukan hanya ekstensi: PDF selalu diawali "%PDF-".
-  if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
-    return error(`${file.name}: isinya bukan PDF walaupun berekstensi .pdf.`, 400);
+  // Cek magic bytes, bukan hanya ekstensi: PDF diawali "%PDF-", PPTX/DOCX adalah ZIP ("PK\x03\x04").
+  if (kind === "pdf") {
+    if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
+      return error(`${file.name}: isinya bukan PDF walaupun berekstensi .pdf.`, 400);
+    }
+  } else {
+    const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+    if (!isZip) {
+      return error(`${file.name}: isinya bukan file ${kind.toUpperCase()} yang valid.`, 400);
+    }
   }
 
   const count = await db.$count(
@@ -45,7 +53,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/courses/[co
   }
 
   const id = crypto.randomUUID();
-  const fileKey = `${user.id}/${id}.pdf`;
+  const fileKey = `${user.id}/${id}.${kind}`;
   await storage.put(fileKey, bytes);
 
   const title = file.name.replace(/\s+/g, " ").trim().slice(0, 200);
@@ -57,7 +65,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/courses/[co
       userId: user.id,
       title,
       fileKey,
-      mime: "application/pdf",
+      mime: MIME_BY_KIND[kind],
       sizeBytes: file.size,
     })
     .returning({ id: schema.documents.id, title: schema.documents.title, status: schema.documents.status });

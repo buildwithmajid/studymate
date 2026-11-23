@@ -74,3 +74,27 @@ export async function retryDocument(documentId: string): Promise<Result> {
   refresh();
   return { ok: true };
 }
+
+export async function deleteChat(chatId: string): Promise<Result> {
+  const user = await requireUser();
+  if (!isUuid(chatId)) return { ok: false, error: "Percakapan tidak ditemukan." };
+  const rows = await db
+    .delete(schema.chats)
+    .where(and(eq(schema.chats.id, chatId), eq(schema.chats.userId, user.id)))
+    .returning({ id: schema.chats.id });
+  if (rows.length === 0) return { ok: false, error: "Percakapan tidak ditemukan." };
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteQuiz(quizId: string): Promise<Result> {
+  const user = await requireUser();
+  if (!isUuid(quizId)) return { ok: false, error: "Kuis tidak ditemukan." };
+  const rows = await db
+    .delete(schema.quizzes)
+    .where(and(eq(schema.quizzes.id, quizId), eq(schema.quizzes.userId, user.id)))
+    .returning({ id: schema.quizzes.id });
+  if (rows.length === 0) return { ok: false, error: "Kuis tidak ditemukan." };
+  refresh();
+  return { ok: true };
+}

@@ -301,6 +301,30 @@ export const quizAttempts = pgTable(
   (t) => [index("quiz_attempts_quiz_idx").on(t.quizId, t.userId)],
 );
 
+/** Kartu hafalan (flashcard) per mata kuliah dengan jadwal spaced repetition (SM-2). */
+export const flashcards = pgTable(
+  "flashcards",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    front: text("front").notNull(),
+    back: text("back").notNull(),
+    citation: jsonb("citation").$type<StoredCitation | null>(),
+    repetitions: integer("repetitions").notNull().default(0),
+    intervalDays: integer("interval_days").notNull().default(0),
+    /** Ease factor × 100 (default 250 = 2.50, minimal 130 = 1.30). */
+    easeFactor: integer("ease_factor").notNull().default(250),
+    nextReviewAt: timestamp("next_review_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("flashcards_course_due_idx").on(t.courseId, t.userId, t.nextReviewAt)],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   courses: many(courses),
 }));

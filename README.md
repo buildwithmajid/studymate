@@ -2,7 +2,7 @@
 
 Ruang belajar untuk mahasiswa: unggah materi kuliah, tanya apa saja, dan dapat jawaban lengkap dengan nomor halaman sumbernya. Plus ringkasan dan kuis dari materimu sendiri.
 
-> Status: **Fase 6 — poles.** Spesifikasi lengkap ada di [PROMPT.md](PROMPT.md), keputusan teknis di [DECISIONS.md](DECISIONS.md).
+> Status: **Siap deploy produksi.** Mendukung PDF (termasuk OCR lokal), PPTX, DOCX, RAG bersitasi, ringkasan per rentang halaman + ekspor `.md`, kuis tervalidasi Zod, dan Flashcard Spaced Repetition (SM-2). Spesifikasi di [PROMPT.md](PROMPT.md), keputusan teknis di [DECISIONS.md](DECISIONS.md).
 
 ## Arsitektur
 
@@ -90,6 +90,11 @@ Tanpa `DATABASE_URL`, aplikasi memakai PGlite (Postgres embedded di `.data/pglit
 | `VOYAGE_API_KEY` | | Kalau provider = voyage |
 | `OPENAI_API_KEY` | | Kalau provider = openai |
 | `EMBEDDING_MODEL` | | Nama model (default masing-masing provider) |
+| `S3_BUCKET` | | Opsional (produksi): nama bucket S3 / Cloudflare R2. Kosong = lokal `.data/uploads` |
+| `S3_ENDPOINT` | | Opsional: endpoint S3-compatible (wajib untuk Cloudflare R2 / Supabase Storage) |
+| `S3_REGION` | | Opsional: region S3 (default `auto`) |
+| `S3_ACCESS_KEY_ID` | | Opsional: access key S3 / R2 |
+| `S3_SECRET_ACCESS_KEY` | | Opsional: secret key S3 / R2 |
 
 ### Perintah
 

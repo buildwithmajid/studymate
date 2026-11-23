@@ -16,12 +16,16 @@
     "test:e2e": "node -e \"require('fs').rmSync('.data/e2e-pglite',{recursive:true,force:true})\" && playwright test"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1175.0",
     "@electric-sql/pglite": "^0.5.16",
     "@electric-sql/pglite-pgvector": "^0.0.17",
+    "@napi-rs/canvas": "^1.2.0",
     "better-auth": "^1.7.25",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.74.0",
+    "mammoth": "^1.13.0",
     "next": "16.4.6",
     "openai": "^7.57.0",
     "pdfjs-dist": "^6.5.438",
@@ -32,6 +36,7 @@
     "react-pdf": "^11.1.0",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.0",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
