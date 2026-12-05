@@ -1,11 +1,11 @@
 # Keputusan teknis
 
-Catatan singkat keputusan yang menyimpang dari / memperjelas `PROMPT.md`.
+Catatan singkat keputusan arsitektur dan teknis dalam pengembangan StudyMate.
 
 ## Fase 1 — Fondasi
 
-- **Next.js 16.4 + React 19.3, Tailwind 4.3.** Versi terbaru dari `create-next-app`. `cacheComponents` dan `partialPrefetching` aktif (bawaan template). Baca `node_modules/next/dist/docs/` sebelum memakai API Next — versi ini punya perubahan besar.
-- **npm, bukan pnpm.** pnpm tidak terpasang di mesin ini. Semua perintah `pnpm x` di PROMPT.md = `npm run x`.
+- **Next.js 16.4 + React 19.3, Tailwind 4.3.** Versi terbaru dari `create-next-app`. `cacheComponents` dan `partialPrefetching` aktif (bawaan template).
+- **npm sebagai package manager.** Semua skrip proyek dijalankan melalui `npm run <script>`.
 - **Tema Tailwind dikunci.** Di `app/globals.css`, palet, skala teks, radius, dan bayangan bawaan Tailwind di-reset (`--color-*: initial`, dst.). Kelas seperti `text-gray-500`, `text-lg`, `rounded-2xl`, `shadow-lg` tidak akan berfungsi — ini disengaja supaya tidak ada nilai di luar sistem desain.
   - Teks: `text-meta` 12, `text-small` 13, `text-ui` 14, `text-body` 16, `text-h3` 20, `text-h2` 28, `text-h1` 40.
   - Radius: `rounded-sm` 4px, `rounded-md` 6px, `rounded-full`.
@@ -47,7 +47,7 @@ Catatan singkat keputusan yang menyimpang dari / memperjelas `PROMPT.md`.
 
 ## Fase 4 — Chat RAG, sitasi, viewer
 
-- **LLM: GPT-6 Luna lewat OpenRouter** (pilihan pemilik proyek), memakai SDK `openai` dengan `baseURL` OpenRouter. Model bisa diganti lewat `CHAT_MODEL` (ID model OpenRouter mana pun). Ini menggantikan rencana awal di PROMPT.md (Claude via Vercel AI SDK).
+- **LLM via OpenRouter** memakai SDK `openai` dengan `baseURL` OpenRouter agar model mudah diganti lewat `CHAT_MODEL` tanpa terkunci satu vendor (menggantikan rencana awal Claude via Vercel AI SDK).
 - **Sitasi berbasis penanda, kutipan dipilih kode.** Model menulis `[S1]`, `[S2]` setelah klaim; `lib/rag/cite.ts` mengubahnya menjadi `[n](#cite-n)` saat streaming (aman walau penanda terpotong antar-chunk stream), membuang nomor sumber yang tidak ada, lalu memilih **kalimat asli dari chunk** yang paling cocok dengan klaim sebagai kutipan, dan memetakannya ke halaman persis lewat `document_pages`. Model tidak pernah menulis kutipan sendiri, jadi kutipan yang tampil selalu teks materi.
 - **Tidak ditemukan**: kalau retrieval kosong, model tidak dipanggil sama sekali. Jawaban tanpa sitasi ditandai `noAnswer` dan menampilkan tombol "Jawab dari pengetahuan umum"; jawaban itu disimpan dengan `general = true` dan diberi label "Di luar materi".
 - **Retrieval hybrid** (`lib/rag/retrieve.ts`): full-text (`to_tsquery` OR atas kata kunci tanpa stopword Indonesia, `ts_rank_cd`) + vektor (pgvector cosine, kalau ada embedding) → Reciprocal Rank Fusion (k=60) → top 8. Fungsi murni terhadap `db` sehingga dipakai juga oleh eval.
@@ -62,7 +62,7 @@ Catatan singkat keputusan yang menyimpang dari / memperjelas `PROMPT.md`.
 ## Fase 5 — Ringkasan & kuis
 
 - **Ringkasan per dokumen** (`POST /api/documents/[id]/summary`, streaming NDJSON) dari teks per halaman (`document_pages`), disimpan di tabel `summaries` dan hanya dibuat ulang lewat tombol "Buat ulang". Rujukan halaman ditulis model sebagai `[hlm. N]` dan diubah `PageMarkerStream` (`lib/rag/pages.ts`) menjadi tautan yang membuka viewer; nomor halaman di luar dokumen dibuang. Dokumen > 300 ribu karakter diringkas per bagian lalu digabung.
-- **Ringkasan per rentang halaman** (yang disebut di PROMPT) belum dibuat; cakupannya per dokumen dulu.
+- **Ringkasan per rentang halaman** pada tahap awal ditunda (cakupan per dokumen dulu) sebelum ditambahkan di iterasi berikutnya.
 - **Kuis** (`POST /api/quizzes`): sumber diambil merata dari dokumen yang dipilih (bukan hanya awal dokumen), model diminta structured output (`response_format: json_schema`, strict), lalu **setiap soal divalidasi Zod + aturan tambahan** (`lib/quiz/validate.ts`): pilihan ganda tepat 4 opsi unik dan indeks 0–3, isian ≤ 12 kata, nomor sumber ada, jenis sesuai, tanpa duplikat. Soal yang gagal dibuang; kalau kurang, satu kali coba ulang dengan daftar masalahnya; kalau valid < separuh jumlah diminta, gagal dengan pesan jelas. Hanya soal tervalidasi yang disimpan.
 - **Sitasi pembahasan** dibuat kode (kalimat asli sumber + halaman persis), bukan model, sehingga setiap pembahasan pasti punya sitasi yang benar.
 - **Kunci jawaban tidak dikirim ke browser** sampai jawaban dinilai. Penilaian di server (`submitAttempt`). Isian singkat dinilai tanpa LLM (`lib/quiz/grade.ts`): cocok persis/angka sama/semua kata kunci ada → benar; selain itu "nilai sendiri" (mahasiswa membandingkan dengan kunci). Sengaja tidak pernah langsung menyalahkan jawaban isian.

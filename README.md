@@ -2,7 +2,7 @@
 
 Ruang belajar untuk mahasiswa: unggah materi kuliah, tanya apa saja, dan dapat jawaban lengkap dengan nomor halaman sumbernya. Plus ringkasan dan kuis dari materimu sendiri.
 
-> Status: **Siap deploy produksi.** Mendukung PDF (termasuk OCR lokal), PPTX, DOCX, RAG bersitasi, ringkasan per rentang halaman + ekspor `.md`, kuis tervalidasi Zod, dan Flashcard Spaced Repetition (SM-2). Spesifikasi di [PROMPT.md](PROMPT.md), keputusan teknis di [DECISIONS.md](DECISIONS.md).
+> Status: **Siap deploy produksi.** Mendukung PDF (termasuk OCR lokal), PPTX, DOCX, RAG bersitasi, ringkasan per rentang halaman + ekspor `.md`, kuis tervalidasi Zod, dan Flashcard Spaced Repetition (SM-2). Keputusan teknis lengkap di [DECISIONS.md](DECISIONS.md).
 
 ## Arsitektur
 
@@ -158,7 +158,7 @@ styles/tokens.css     token warna terang/gelap
 
 ## Keputusan teknis
 
-Lihat [DECISIONS.md](DECISIONS.md) untuk daftar lengkap keputusan yang menyimpang dari spesifikasi awal, termasuk:
+Lihat [DECISIONS.md](DECISIONS.md) untuk daftar lengkap keputusan arsitektur dan teknis, termasuk:
 
 - Better Auth (bukan Auth.js v5) untuk dukungan email+password yang lebih baik
 - PGlite sebagai database development tanpa install
