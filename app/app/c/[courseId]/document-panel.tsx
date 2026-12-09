@@ -49,7 +49,10 @@ export function useUploads(courseId: string) {
             setUploads((list) => list.filter((u) => u.key !== key));
             router.refresh();
           } else {
-            let message = "Unggahan gagal. Coba lagi.";
+            let message =
+              xhr.status === 413
+                ? "Ukuran file melebihi batas upload server (4,5 MB). Kompres file atau pecah jadi beberapa bagian."
+                : "Unggahan gagal. Coba lagi.";
             try {
               message = (JSON.parse(xhr.responseText) as { error?: string }).error ?? message;
             } catch {}

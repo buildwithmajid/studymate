@@ -19,6 +19,8 @@ const rangeSchema = z
  * POST /api/documents/[id]/summary — buat (atau buat ulang) ringkasan dokumen, streaming NDJSON.
  * Event: { t: "text", text } | { t: "done" } | { t: "error", message }
  */
+export const maxDuration = 60;
+
 export type SummaryEvent = { t: "text"; text: string } | { t: "done" } | { t: "error"; message: string };
 
 /** Di atas batas ini dokumen diringkas per bagian dulu, lalu digabung. */

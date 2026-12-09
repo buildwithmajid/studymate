@@ -14,6 +14,8 @@ import { retrieve, type RetrievedChunk } from "@/lib/rag/retrieve";
  * Event: meta | status | text | cite | done | error (lihat type ChatEvent).
  */
 
+export const maxDuration = 60;
+
 export type ChatEvent =
   | { t: "meta"; chatId: string; title: string }
   | { t: "status"; s: "searching" | "writing" }

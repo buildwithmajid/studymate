@@ -6,6 +6,8 @@ import { findOwnedCourse, getSessionUser } from "@/lib/dal";
 import { db, schema } from "@/lib/db";
 import { QuizError, generateQuiz } from "@/lib/quiz/generate";
 
+export const maxDuration = 60;
+
 const body = z.object({
   courseId: z.uuid(),
   documentIds: z.array(z.uuid()).min(1, "Pilih minimal satu dokumen.").max(50),

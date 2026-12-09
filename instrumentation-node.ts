@@ -16,5 +16,7 @@ if (usingPglite) {
   });
 }
 
-// Jangan tahan start-up server; antrean berjalan di latar belakang.
-void recoverPendingDocuments().catch((err) => console.error("[ingest] recover gagal", err));
+// Jangan tahan start-up server; di serverless tidak ada worker jangka panjang.
+if (!process.env.VERCEL) {
+  void recoverPendingDocuments().catch((err) => console.error("[ingest] recover gagal", err));
+}

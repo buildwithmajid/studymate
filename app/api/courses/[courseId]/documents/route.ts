@@ -1,10 +1,13 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { findOwnedCourse, getSessionUser } from "@/lib/dal";
 import { db, schema } from "@/lib/db";
+import { processDocument } from "@/lib/rag/ingest";
 import { enqueueDocument } from "@/lib/rag/queue";
 import { storage } from "@/lib/storage";
 import { MAX_DOCUMENTS_PER_COURSE, MIME_BY_KIND, checkUploadFile, detectUploadKind } from "@/lib/upload-rules";
+
+export const maxDuration = 60;
 
 const error = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 
@@ -73,6 +76,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/courses/[co
   // Sentuh mata kuliah supaya naik ke atas di beranda.
   await db.update(schema.courses).set({ updatedAt: new Date() }).where(eq(schema.courses.id, course.id));
 
-  enqueueDocument(id);
+  // Di Vercel serverless pakai after() agar fungsi tetap hidup sampai ekstraksi selesai.
+  if (process.env.VERCEL) {
+    after(async () => {
+      await processDocument(id);
+    });
+  } else {
+    enqueueDocument(id);
+  }
   return NextResponse.json({ document: doc }, { status: 201 });
 }

@@ -8,7 +8,18 @@ const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 export const googleEnabled = Boolean(googleClientId && googleClientSecret);
 
+const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : undefined;
+const vercelPreview = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined;
+const baseURL = process.env.BETTER_AUTH_URL || vercelProd || vercelPreview;
+const trustedOrigins = [process.env.BETTER_AUTH_URL, vercelProd, vercelPreview].filter(
+  (v): v is string => Boolean(v),
+);
+
 export const auth = betterAuth({
+  baseURL,
+  trustedOrigins,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {

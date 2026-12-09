@@ -2,8 +2,10 @@
 
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { isUuid, ownedDocument, requireUser } from "@/lib/dal";
 import { db, schema } from "@/lib/db";
+import { processDocument } from "@/lib/rag/ingest";
 import { enqueueDocument } from "@/lib/rag/queue";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -70,7 +72,13 @@ export async function retryDocument(documentId: string): Promise<Result> {
     )
     .returning({ id: schema.documents.id });
   if (rows.length === 0) return notFound;
-  enqueueDocument(documentId);
+  if (process.env.VERCEL) {
+    after(async () => {
+      await processDocument(documentId);
+    });
+  } else {
+    enqueueDocument(documentId);
+  }
   refresh();
   return { ok: true };
 }

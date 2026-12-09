@@ -31,7 +31,7 @@ export async function ocrPdfPages(doc: PDFDocumentProxy, pageNumbers: number[]):
   if (!g.Path2D && canvasMod.Path2D) g.Path2D = canvasMod.Path2D;
   if (!g.ImageData && canvasMod.ImageData) g.ImageData = canvasMod.ImageData;
 
-  const cachePath = path.join(process.cwd(), ".data", "tessdata");
+  const cachePath = process.env.VERCEL ? "/tmp/tessdata" : path.join(process.cwd(), ".data", "tessdata");
   mkdirSync(cachePath, { recursive: true });
 
   const { createWorker } = await import("tesseract.js");
